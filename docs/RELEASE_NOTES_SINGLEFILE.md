@@ -1,6 +1,6 @@
 # v0.2.0 — ejecutable único para Windows
 
-**Estado: candidato compilado y validado en ejecución aislada. Publicación pendiente.**
+**Estado: compilación Release validada en ejecución aislada.**
 
 Esta versión empaqueta la aplicación actual de contador de cofres por voz, botones
 y atajo como un único archivo para Windows x64:
@@ -9,8 +9,8 @@ y atajo como un único archivo para Windows x64:
 FortniteChestTracker-0.2.0-windows-x64.exe
 ```
 
-No se anuncia todavía una descarga de v0.2.0. Las versiones que se publiquen
-aparecerán en [Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
+Descarga el archivo `.exe` completo desde
+[Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
 
 ## Cambios de distribución
 

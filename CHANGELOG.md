@@ -17,8 +17,8 @@
 
 El candidato compilado aprobó la ejecución desde una copia aislada con sólo el
 `.exe`: modelo, interfaz, cofre, deshacer +5, licencias, audio y Excel temporal,
-sin grabar audio. También se aprobaron 346 pruebas del código. La publicación y
-la validación remota siguen pendientes; no se ha probado en otro PC o una VM sin
+sin grabar audio. También se aprobaron 346 pruebas del código. La Release está
+publicada y la validación remota sigue pendiente; no se ha probado en otro PC o una VM sin
 Python instalado. Consulta
 [las notas del ejecutable único](docs/RELEASE_NOTES_SINGLEFILE.md).
 

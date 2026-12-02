@@ -12,10 +12,10 @@ manual: representa las órdenes aceptadas, no una detección automática del jue
 
 La nueva distribución usa un solo archivo:
 `FortniteChestTracker-0.2.0-windows-x64.exe`, de aproximadamente **74 MiB**.
-El candidato está compilado y aprobó una prueba de ejecución aislada. No necesita
+El ejecutable está compilado y aprobó una prueba de ejecución aislada. No necesita
 una carpeta `_internal/` externa ni archivos de ayuda junto al ejecutable.
 
-**Publicación de v0.2.0 pendiente.**
+[Descargar el ejecutable único v0.2.0](https://github.com/ShamitoFlip/FortniteChestTracker/releases/download/v0.2.0/FortniteChestTracker-0.2.0-windows-x64.exe).
 
 1. Abre el `.exe`, pulsa **⋯** y después **Escuchar**.
 2. Prueba «cofre», «bóveda» y «deshacer» antes de empezar una partida.
@@ -34,7 +34,8 @@ en la ubicación de datos indicada abajo.
 Código: [ShamitoFlip/FortniteChestTracker](https://github.com/ShamitoFlip/FortniteChestTracker).
 Las versiones publicadas para Windows y sus checksums se encuentran en
 [Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
-La mención de v0.2.0 aquí no significa que ya esté disponible para descargar.
+Los archivos de checksum e informe de validación son opcionales; para ejecutar
+la aplicación sólo necesitas el `.exe`.
 Consulta la [guía de uso](GUIA_USO.md) para los controles y la ubicación de tus datos.
 
 **Alternativa v0.1.0:** conserva el formato carpeta: extrae todo el ZIP y mantén

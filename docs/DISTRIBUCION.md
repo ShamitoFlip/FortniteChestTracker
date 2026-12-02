@@ -21,8 +21,8 @@ Windows, retirando las variables de configuración de Python. El proceso confirm
 `frozen: true`, cargó modelo, interfaz, cofre, ayuda/licencias y audio, deshizo una
 suma de cinco y escribió un Excel temporal; terminó con código 0 sin grabar audio.
 Esto comprueba el uso del paquete en ese equipo, que tiene Python instalado; no
-equivale a una prueba en otro PC o una VM sin Python preinstalado. La publicación
-y la validación remota de CI siguen pendientes.
+equivale a una prueba en otro PC o una VM sin Python preinstalado. La Release
+v0.2.0 está publicada; la validación remota de CI sigue pendiente.
 
 El ejecutable de carpeta anterior fue bloqueado antes del arranque por una
 directiva de control de aplicaciones. No se modificó esa protección para probar
