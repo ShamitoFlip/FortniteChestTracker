@@ -20,9 +20,17 @@ instalar Python, Microsoft Excel, CUDA ni un servicio de reconocimiento de voz.
 El reconocimiento se realiza localmente; la aplicación no guarda grabaciones ni
 envía audio a un servicio externo.
 
-La publicación del repositorio `ShamitoFlip/FortniteChestTracker` y del paquete
-para Windows está en preparación. Esta página no enlaza una descarga publicada.
+Código: [ShamitoFlip/FortniteChestTracker](https://github.com/ShamitoFlip/FortniteChestTracker).
+Los paquetes completos para Windows y sus checksums se distribuyen desde
+[Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
 Consulta la [guía de uso](GUIA_USO.md) para los controles y la ubicación de tus datos.
+
+**Estado de v0.1.0:** versión preliminar compilada, con 338 pruebas del código y
+las rutas aprobadas. El diagnóstico desde Python verificó el modelo, arte, Tk,
+PortAudio y Excel temporal sin grabar audio. Windows bloqueó el arranque del
+ejecutable local y la validación remota no llegó a iniciarse. El ZIP conserva
+`executable_test_status: not_validated` en `BUILD_INFO.json`; su ejecución todavía
+necesita validación. No se modifican protecciones de Windows para probarlo.
 
 ## Funciones principales
 
@@ -98,6 +106,7 @@ micrófono con todos los acentos, dispositivos o niveles de ruido.
 - [Registro editable y exportaciones](VOICE_REGISTER.md).
 - [Atajo de teclado o mouse](VOICE_SHORTCUTS.md).
 - [Arquitectura del proyecto](docs/ARQUITECTURA.md).
+- [Publicación en GitHub](docs/PUBLICAR_GITHUB.md).
 - [Compilar y distribuir Windows](docs/DISTRIBUCION.md) y [licencias y atribuciones pendientes](docs/LICENCIAS.md).
 - [Cambios de la versión](CHANGELOG.md).
 
