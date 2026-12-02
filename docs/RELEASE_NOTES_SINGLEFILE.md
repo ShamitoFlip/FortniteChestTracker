@@ -1,8 +1,8 @@
 # v0.2.0 — ejecutable único para Windows
 
-**Estado: en preparación. Publicación y validación del ejecutable pendientes.**
+**Estado: candidato compilado y validado en ejecución aislada. Publicación pendiente.**
 
-Esta versión prepara la aplicación actual de contador de cofres por voz, botones
+Esta versión empaqueta la aplicación actual de contador de cofres por voz, botones
 y atajo como un único archivo para Windows x64:
 
 ```text
@@ -43,18 +43,28 @@ El paquete no contiene vídeos, capturas, datasets, informes ni ajustes privados
 Las herramientas experimentales de visión y vídeo permanecen en el repositorio;
 no se empaquetan OpenCV, YOLO, torch ni CUDA en la aplicación de voz.
 
-## Validación pendiente
+## Validación realizada y alcance
 
-La línea base anterior aprobó 338 pruebas de código y rutas. El diagnóstico de
-componentes desde Python también verificó modelo, arte, Tk, PortAudio y Excel
-temporal. Windows bloqueó el anterior ejecutable de carpeta antes del arranque
-mediante una directiva de control de aplicaciones; no se modificó esa protección.
-La validación remota no ha concluido.
+- **Código:** 346 pruebas aprobadas.
+- **Inspección estática:** ejecutable Windows x64 sin consola, icono del cofre
+  incluido y archivos de modelo/arte coincidentes por SHA256. No se detectaron
+  archivos privados ni módulos de visión/GPU en el archivo inspeccionado.
+- **Ejecución aislada:** se copió únicamente el `.exe` a una carpeta temporal,
+  con PATH limitado a Windows y sin variables de configuración de Python. El
+  proceso confirmó `frozen: true`, cargó el modelo, Tk, overlay, cofre, ayuda y
+  licencias y la biblioteca de audio; deshizo una suma de cinco y completó un
+  guardado/lectura de Excel temporal. Terminó con código 0, sin grabar audio.
+- **Tamaño del candidato:** aproximadamente 74 MiB. El checksum y el tamaño
+  exactos corresponden al artefacto final y a sus archivos de verificación.
 
-Esos antecedentes no validan v0.2.0. El compilador singlefile siempre intenta
-ejecutar el diagnóstico del nuevo artefacto; si el sistema lo bloquea, conserva un
-informe con `status: blocked` y `success: false`. Sólo un resultado real satisfactorio
-permitirá actualizar estas notas como ejecutable validado.
+La prueba se realizó en el equipo de compilación, que tiene Python instalado,
+aislando el proceso de su configuración. No se ha probado en otro PC ni en una
+VM sin Python preinstalado. La validación remota de CI está pendiente.
+
+Windows había bloqueado el ejecutable anterior de carpeta antes de arrancarlo;
+no se modificaron controles de aplicaciones para probar v0.2.0. El compilador
+singlefile conserva resultados de ejecución separados de la inspección estática
+y registra cualquier bloqueo como `status: blocked`, `success: false`.
 
 Las comprobaciones automatizadas verifican comportamiento y carga de componentes;
 no acreditan precisión acústica con todos los micrófonos, acentos o niveles de ruido.

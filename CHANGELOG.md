@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## v0.2.0 — en preparación
+## v0.2.0 — 2026-12-02
 
 - Nueva distribución en un único `.exe` para Windows x64, con Python, modelo
   español, bibliotecas, arte, guía y avisos de terceros incluidos.
@@ -15,8 +15,11 @@
   experimentales de visión y vídeo continúan en el repositorio y no se empaquetan
   en el contador de voz.
 
-Publicación y validación de ejecución pendientes. Las pruebas de código anteriores
-no sustituyen una prueba del nuevo ejecutable. Consulta
+El candidato compilado aprobó la ejecución desde una copia aislada con sólo el
+`.exe`: modelo, interfaz, cofre, deshacer +5, licencias, audio y Excel temporal,
+sin grabar audio. También se aprobaron 346 pruebas del código. La publicación y
+la validación remota siguen pendientes; no se ha probado en otro PC o una VM sin
+Python instalado. Consulta
 [las notas del ejecutable único](docs/RELEASE_NOTES_SINGLEFILE.md).
 
 ## v0.1.0 — 2026-12-02

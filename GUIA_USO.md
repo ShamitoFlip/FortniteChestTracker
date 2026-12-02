@@ -1,10 +1,8 @@
 # Guía de uso — Fortnite Chest Tracker
 
-## Abrir el ejecutable único v0.2.0
+## Abrir el ejecutable único
 
-La versión de un solo archivo está **en preparación; su publicación y validación
-de ejecución están pendientes**. El nombre previsto es
-`FortniteChestTracker-0.2.0-windows-x64.exe`.
+Abre `FortniteChestTracker-0.2.0-windows-x64.exe`.
 
 Esta variante se abre desde el `.exe` y no necesita una carpeta `_internal/` a su
 lado. Incluye Python, el modelo español, el arte del cofre, las bibliotecas y la
@@ -12,7 +10,7 @@ documentación. No necesitas instalar Python ni Microsoft Excel. Una vez descarg
 el archivo completo, el reconocimiento de voz funciona sin conexión a Internet.
 
 Al abrir, PyInstaller extrae sus recursos a una carpeta temporal de Windows para
-ejecutarlos. Es parte del arranque, no una instalación de Python. La preparación
+ejecutarlos. Es parte del arranque, no una instalación de Python. La extracción
 puede tardar; los datos que guardas usan una carpeta persistente distinta.
 
 Si usas el **ZIP de v0.1.0**, extrae todo su contenido y abre

@@ -8,15 +8,25 @@ captura y visión continúa en GitHub; no se incorpora al ejecutable de voz.
 
 | Versión | Formato | Archivos necesarios para usarla |
 | --- | --- | --- |
-| v0.2.0, en preparación | PyInstaller `onefile`, Windows x64 sin consola | Un único `FortniteChestTracker-0.2.0-windows-x64.exe`. |
+| v0.2.0 | PyInstaller `onefile`, Windows x64 sin consola | Un único `FortniteChestTracker-0.2.0-windows-x64.exe`. |
 | v0.1.0, alternativa anterior | PyInstaller `onedir`, Windows x64 sin consola | Extraer el ZIP completo; conservar `FortniteChestTracker.exe`, `_internal/` y los demás archivos. |
 
-La publicación y la ejecución del nuevo formato están pendientes de validación.
-La compilación anterior aprobó una línea base de 338 pruebas del código y las
-rutas; un diagnóstico desde Python verificó Tk, arte, modelo, PortAudio y Excel
-temporal. Windows bloqueó el ejecutable de carpeta mediante una directiva de
-control de aplicaciones antes de que arrancara. No se modificó esa directiva y la
-validación remota sigue pendiente. Esos resultados no validan el nuevo `.exe`.
+El candidato v0.2.0 está compilado y aprobó una prueba de ejecución aislada. Se
+aprobaron 346 pruebas del código y su inspección estática confirmó Windows x64,
+interfaz sin consola, icono propio y recursos del modelo/arte coincidentes por
+SHA256, sin archivos privados ni módulos de visión/GPU detectados.
+
+La prueba copió únicamente el `.exe` a una carpeta temporal y limitó PATH a
+Windows, retirando las variables de configuración de Python. El proceso confirmó
+`frozen: true`, cargó modelo, interfaz, cofre, ayuda/licencias y audio, deshizo una
+suma de cinco y escribió un Excel temporal; terminó con código 0 sin grabar audio.
+Esto comprueba el uso del paquete en ese equipo, que tiene Python instalado; no
+equivale a una prueba en otro PC o una VM sin Python preinstalado. La publicación
+y la validación remota de CI siguen pendientes.
+
+El ejecutable de carpeta anterior fue bloqueado antes del arranque por una
+directiva de control de aplicaciones. No se modificó esa protección para probar
+el nuevo formato.
 
 ## Qué hace el archivo único al abrir
 
@@ -93,7 +103,7 @@ probado; el uso de esa opción se registra. No omite el intento de diagnóstico 
 ejecutable y no existe una opción para saltar ese intento en el script singlefile.
 
 Las salidas de trabajo están bajo `build/singlefile/` y `dist/singlefile/`, con
-identificadores de compilación. Los artefactos previstos son:
+identificadores de compilación. Los artefactos son:
 
 ```text
 dist/releases/FortniteChestTracker-0.2.0-windows-x64.exe
@@ -117,15 +127,16 @@ Tk, el icono y el cofre, Ayuda y licencias, escucha/pausa con el modelo incluido
 atajo configurable y guardado/edición del registro sin Office. Las pruebas de UI
 simulada y de carga de componentes no sustituyen una prueba real con micrófono.
 
-El tamaño final depende del intérprete y las bibliotecas nativas y debe medirse
-en el artefacto generado. El modelo ocupa aproximadamente 57,5 MiB sin comprimir.
+El candidato ocupa aproximadamente **74 MiB**. El tamaño final depende del
+intérprete, documentación y bibliotecas nativas y debe medirse en cada artefacto.
+El modelo ocupa aproximadamente 57,5 MiB sin comprimir.
 No se promete identidad de bytes entre compilaciones con fechas y metadatos distintos.
 
 ## Comprobar la descarga
 
 Las versiones publicadas se encuentran en
 [Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
-v0.2.0 continúa en preparación; no hay un enlace directo de descarga anunciado aquí.
+La publicación de v0.2.0 está pendiente; no se anuncia aquí un enlace directo de descarga.
 
 ```powershell
 Get-FileHash .\FortniteChestTracker-0.2.0-windows-x64.exe -Algorithm SHA256

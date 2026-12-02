@@ -77,7 +77,7 @@ una hoja por período; no reemplazan el registro principal.
 
 ## Recursos y datos del ejecutable
 
-La nueva distribución v0.2.0 prepara
+La distribución v0.2.0 genera
 `FortniteChestTracker-0.2.0-windows-x64.exe` mediante PyInstaller `onefile`.
 Incluye el intérprete, bibliotecas nativas, modelo `vosk-model-small-es-0.42`,
 arte del cofre, guía, inventario, información de compilación y avisos de terceros.
@@ -101,8 +101,8 @@ archivo sin iniciarlo y marca `execution_tested: false`; su resultado no acredit
 que la aplicación haya arrancado. El diagnóstico ejecutable de `bundle_smoke.py`
 comprueba componentes, contador visual, ayuda incluida y un libro temporal sin
 grabar audio. El compilador registra por separado el resultado de ejecución o un
-bloqueo del sistema. La construcción y la validación del nuevo archivo único están
-pendientes; las pruebas desde fuente no sustituyen esas comprobaciones.
+bloqueo del sistema. Las pruebas desde fuente y la inspección estática no sustituyen
+esas comprobaciones de ejecución.
 
 Al ejecutar el binario, las rutas predeterminadas modificables están bajo
 `%LOCALAPPDATA%\FortniteChestTracker`: el libro en `reportes/`, sus copias en

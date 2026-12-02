@@ -8,12 +8,14 @@ Abre compacto y con el micrófono pausado. Puedes decir **«cofre»** para sumar
 **«bóveda»** para sumar cinco o **«más dos»** para sumar una cantidad. El total es
 manual: representa las órdenes aceptadas, no una detección automática del juego.
 
-## Ejecutable único para Windows — v0.2.0 en preparación
+## Ejecutable único para Windows — v0.2.0
 
-La nueva distribución prepara un solo archivo:
-`FortniteChestTracker-0.2.0-windows-x64.exe`. Su publicación y validación de ejecución
-están pendientes. No necesita una carpeta `_internal/` externa ni archivos de ayuda
-junto al ejecutable.
+La nueva distribución usa un solo archivo:
+`FortniteChestTracker-0.2.0-windows-x64.exe`, de aproximadamente **74 MiB**.
+El candidato está compilado y aprobó una prueba de ejecución aislada. No necesita
+una carpeta `_internal/` externa ni archivos de ayuda junto al ejecutable.
+
+**Publicación de v0.2.0 pendiente.**
 
 1. Abre el `.exe`, pulsa **⋯** y después **Escuchar**.
 2. Prueba «cofre», «bóveda» y «deshacer» antes de empezar una partida.
@@ -36,11 +38,14 @@ La mención de v0.2.0 aquí no significa que ya esté disponible para descargar.
 Consulta la [guía de uso](GUIA_USO.md) para los controles y la ubicación de tus datos.
 
 **Alternativa v0.1.0:** conserva el formato carpeta: extrae todo el ZIP y mantén
-`FortniteChestTracker.exe` junto a `_internal/`. Su compilación anterior aprobó
-338 pruebas del código y las rutas, y el diagnóstico desde Python verificó modelo,
-arte, Tk, PortAudio y Excel temporal. Windows bloqueó aquel ejecutable antes de
-iniciarlo; su metadata mantiene `executable_test_status: not_validated`. Ese
-antecedente no valida el nuevo `.exe` único. La validación remota sigue pendiente.
+`FortniteChestTracker.exe` junto a `_internal/`.
+
+La prueba del candidato v0.2.0 utilizó una copia que contenía únicamente el `.exe`,
+con PATH limitado a Windows y sin variables de configuración de Python. Verificó
+modelo, interfaz, cofre, deshacer +5, ayuda/licencias, biblioteca de audio y Excel
+temporal, con salida 0 y sin grabar audio. Se aprobaron 346 pruebas del código.
+No se ha probado en otro PC ni en una máquina virtual sin Python instalado; la
+validación remota de CI sigue pendiente. Estos controles no miden precisión acústica.
 
 ## Funciones principales
 
@@ -122,7 +127,7 @@ micrófono con todos los acentos, dispositivos o niveles de ruido.
 - [Arquitectura del proyecto](docs/ARQUITECTURA.md).
 - [Publicación en GitHub](docs/PUBLICAR_GITHUB.md).
 - [Compilar y distribuir Windows](docs/DISTRIBUCION.md) y [licencias y atribuciones pendientes](docs/LICENCIAS.md).
-- [Preparación y estado del ejecutable único v0.2.0](docs/RELEASE_NOTES_SINGLEFILE.md).
+- [Cambios y validación del ejecutable único v0.2.0](docs/RELEASE_NOTES_SINGLEFILE.md).
 - [Cambios de la versión](CHANGELOG.md).
 
 ## Herramientas experimentales de visión y vídeo
