@@ -1,62 +1,168 @@
 # Distribución para Windows
 
-El producto distribuido es el contador local de cofres por voz y atajo. El punto de entrada es `voice_counter.py`; el ejecutable se llama `FortniteChestTracker.exe`. Se construye con PyInstaller en modo carpeta (`onedir`) y sin consola (`windowed`). Hay que conservar la carpeta completa, incluida `_internal`.
+El producto distribuido es la aplicación actual de contador local por voz, botones
+y atajo. Su punto de entrada es `voice_counter.py`. El código experimental de
+captura y visión continúa en GitHub; no se incorpora al ejecutable de voz.
 
-## Preparar y compilar
+## Formatos y estado
 
-Usa Windows x64 y Python **3.12.10 x64**, con Tcl/Tk incluido. El entorno de compilación se mantiene separado del entorno de entrenamiento:
+| Versión | Formato | Archivos necesarios para usarla |
+| --- | --- | --- |
+| v0.2.0, en preparación | PyInstaller `onefile`, Windows x64 sin consola | Un único `FortniteChestTracker-0.2.0-windows-x64.exe`. |
+| v0.1.0, alternativa anterior | PyInstaller `onedir`, Windows x64 sin consola | Extraer el ZIP completo; conservar `FortniteChestTracker.exe`, `_internal/` y los demás archivos. |
+
+La publicación y la ejecución del nuevo formato están pendientes de validación.
+La compilación anterior aprobó una línea base de 338 pruebas del código y las
+rutas; un diagnóstico desde Python verificó Tk, arte, modelo, PortAudio y Excel
+temporal. Windows bloqueó el ejecutable de carpeta mediante una directiva de
+control de aplicaciones antes de que arrancara. No se modificó esa directiva y la
+validación remota sigue pendiente. Esos resultados no validan el nuevo `.exe`.
+
+## Qué hace el archivo único al abrir
+
+El ejecutable v0.2.0 incorpora el intérprete de Python, las bibliotecas, el modelo
+español completo, el arte del cofre y la documentación. No requiere una instalación
+de Python, una carpeta `_internal/` externa ni documentos junto al `.exe`.
+
+PyInstaller extrae esos recursos a una carpeta temporal de Windows durante el
+arranque y la aplicación los resuelve mediante `app_paths.resource_root()`. La
+preparación puede añadir tiempo al inicio. La extracción no instala Python y el
+reconocimiento posterior se realiza localmente, sin conexión.
+
+Los datos modificables se guardan por separado mediante `user_data_root()`, bajo
+`%LOCALAPPDATA%\FortniteChestTracker`:
+
+- `reportes/cofres_por_partida.xlsx` al guardar partidas.
+- `reportes/respaldo/` al corregir, renombrar o eliminar datos.
+- `voice_shortcuts.json` al guardar el atajo.
+
+Estos datos persisten al cerrar y al reemplazar el ejecutable en el mismo equipo y
+perfil de Windows. El formato único simplifica la distribución; además de los
+recursos temporales, la aplicación crea los archivos de datos que el usuario guarda.
+
+La guía, `THIRD_PARTY_LICENSES.md`, el inventario y los textos de `LICENSES/` se
+incluyen como recursos. **⋯ → Ayuda y licencias** permite consultar la guía y los
+avisos desde una ventana de la aplicación. El icono utiliza el cofre actual.
+
+## Preparar el entorno de compilación
+
+Usa Windows x64 y Python **3.12.10 x64**, con Tcl/Tk incluido. Crea `.venv-build`
+como entorno dedicado; no uses `.venv-yolo` ni añadas torch, OpenCV, CUDA o paquetes
+del entorno de entrenamiento para construir la aplicación de voz.
 
 ```powershell
 py -3.12 -m venv .venv-build
-.\build_windows.ps1 -InstallDependencies -Version 0.1.0
+.\build_singlefile.ps1 -InstallDependencies -Version 0.2.0
 ```
 
-Si el intérprete está en otra ubicación:
+Si el intérprete del entorno está en otra ubicación:
 
 ```powershell
-.\build_windows.ps1 -Python C:\ruta\python.exe -InstallDependencies -Version 0.1.0
+.\build_singlefile.ps1 -Python C:\ruta\python.exe -InstallDependencies -Version 0.2.0
 ```
 
-Antes de compilar debe existir el modelo oficial completo en `voice_models/vosk-model-small-es-0.42`. El comando explícito `python voice_setup.py` lo descarga para desarrollo. La compilación local no descarga ni modifica modelos automáticamente. El archivo oficial tiene este SHA256 registrado y usado por CI:
+Las dependencias de compilación están fijadas en `requirements-build.txt`. Además
+de Vosk, sounddevice, CFFI, Pillow y openpyxl, se incluyen las dependencias que
+necesitan sus paquetes y las bibliotecas nativas correspondientes. El entorno
+limpio evita arrastrar componentes de visión o GPU.
+
+Antes de compilar debe existir el modelo oficial completo en
+`voice_models/vosk-model-small-es-0.42`. El comando explícito `python voice_setup.py`
+lo descarga para desarrollo; la compilación local no lo descarga ni lo modifica
+automáticamente. El archivo oficial tiene este SHA256 registrado:
 
 ```text
 09b239888f633ef2f0b4e09736e3d9936acfd810bc65d53fad45261762c6511f
 ```
 
-Procedencia: [modelo oficial](https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip), [catálogo y licencia](https://alphacephei.com/vosk/models). El hash identifica el archivo descargado; no mide precisión del reconocimiento.
+Procedencia: [modelo oficial](https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip),
+[catálogo y licencia](https://alphacephei.com/vosk/models). El hash identifica la
+descarga, no mide precisión del reconocimiento. La recopilación de avisos legales
+puede descargar textos oficiales durante la compilación; el usuario del ejecutable
+no necesita esa descarga.
 
-El script ejecuta las pruebas `test_voice*.py` y `test_app_paths*.py`, construye el paquete y ejecuta su diagnóstico `--self-test-json` para verificar Tk, imagen, Vosk, audio nativo y escritura temporal de Excel sin grabar audio. Esta prueba comprueba carga y funcionamiento básico de componentes; no mide la precisión del reconocimiento. El informe queda dentro de `build/` y fuera del ZIP. `-SkipTests` permite repetir un empaquetado de la misma revisión ya probada; queda registrado en `BUILD_INFO.json` y no omite el diagnóstico del ejecutable.
+## Compilar y revisar v0.2.0
 
-En el equipo de preparación, Windows bloqueó el primer ejecutable mediante una directiva de control de aplicaciones antes de iniciarlo. No se modificó esa directiva. Para conservar un ZIP compilado sin presentar su ejecución como validada, existe esta excepción explícita:
+`build_singlefile.ps1 -Version 0.2.0` ejecuta las pruebas del código, prepara los
+recursos y construye el `.exe`. Siempre intenta ejecutar después su diagnóstico
+`--self-test-json`, que comprueba la carga de componentes y la escritura de Excel
+temporal sin grabar audio. Esta comprobación no mide precisión acústica.
+
+`-SkipTests` permite repetir la compilación de código cuya revisión ya se ha
+probado; el uso de esa opción se registra. No omite el intento de diagnóstico del
+ejecutable y no existe una opción para saltar ese intento en el script singlefile.
+
+Las salidas de trabajo están bajo `build/singlefile/` y `dist/singlefile/`, con
+identificadores de compilación. Los artefactos previstos son:
+
+```text
+dist/releases/FortniteChestTracker-0.2.0-windows-x64.exe
+dist/releases/FortniteChestTracker-0.2.0-windows-x64.exe.sha256
+dist/releases/FortniteChestTracker-0.2.0-windows-x64.exe.validation.json
+```
+
+Sólo el `.exe` es necesario para ejecutar la aplicación. El checksum y el informe
+son archivos de verificación, no dependencias. La información de compilación y los
+avisos también quedan embebidos en el ejecutable.
+
+Si Windows impide iniciar el diagnóstico, el proceso conserva el `.exe`, su
+checksum y un informe que distingue el bloqueo de una ejecución satisfactoria:
+`status: blocked`, `success: false`. Un binario compilado no se presenta como
+validado por ese resultado. La publicación debe conservar ese estado hasta una
+prueba real satisfactoria del artefacto final.
+
+Comprueba el resultado de las pruebas del código y del ejecutable por separado.
+Antes de declarar validado un binario, verifica en un perfil limpio el inicio de
+Tk, el icono y el cofre, Ayuda y licencias, escucha/pausa con el modelo incluido,
+atajo configurable y guardado/edición del registro sin Office. Las pruebas de UI
+simulada y de carga de componentes no sustituyen una prueba real con micrófono.
+
+El tamaño final depende del intérprete y las bibliotecas nativas y debe medirse
+en el artefacto generado. El modelo ocupa aproximadamente 57,5 MiB sin comprimir.
+No se promete identidad de bytes entre compilaciones con fechas y metadatos distintos.
+
+## Comprobar la descarga
+
+Las versiones publicadas se encuentran en
+[Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
+v0.2.0 continúa en preparación; no hay un enlace directo de descarga anunciado aquí.
+
+```powershell
+Get-FileHash .\FortniteChestTracker-0.2.0-windows-x64.exe -Algorithm SHA256
+```
+
+Compara el resultado con el `.exe.sha256` de la misma compilación y consulta su
+`.exe.validation.json`. La validación remota está pendiente. El workflow anterior
+`.github/workflows/windows-build.yml` construye el formato carpeta; un resultado
+de ese circuito no demuestra que se haya probado el archivo único.
+
+El ejecutable no está firmado. El cambio a un solo archivo no garantiza que una
+directiva de Windows permita iniciarlo. No se pide desactivar Microsoft Defender,
+SmartScreen ni controles de aplicaciones; una distribución firmada necesita un
+certificado y un proceso de firma aparte.
+
+## Alternativa en carpeta v0.1.0
+
+El formato anterior sigue usando `FortniteChestTracker.spec` y `build_windows.ps1`:
+
+```powershell
+.\build_windows.ps1 -InstallDependencies -Version 0.1.0
+```
+
+Su ZIP contiene una carpeta `FortniteChestTracker/` con el ejecutable, `_internal/`,
+guía, inventario, información de versión y `LICENSES/`. Hay que extraer y conservar
+esa carpeta completa. Los datos personales usan la misma base en LOCALAPPDATA.
+
+El script antiguo conserva una excepción explícita para generar un ZIP cuando
+una directiva impide probar el ejecutable, sin declarar su ejecución validada:
 
 ```powershell
 .\build_windows.ps1 -Version 0.1.0 -SkipExecutableTest -ExecutableTestSkippedReason 'Windows bloquea el ejecutable por directiva de control de aplicaciones'
 ```
 
-El motivo es obligatorio y queda en `BUILD_INFO.json`, junto con `executable_test_run: false` y `executable_test_status: not_validated`. Esa salida está compilada y no validada en ejecución. La ejecución normal del script y el workflow de CI siempre exigen un diagnóstico satisfactorio; el workflow no usa esta excepción.
+El motivo queda en `BUILD_INFO.json` con `executable_test_run: false` y
+`executable_test_status: not_validated`. Esta excepción corresponde sólo al
+compilador de carpeta; el nuevo script singlefile siempre intenta el diagnóstico.
 
-Las salidas usan directorios nuevos bajo `build/windows/` y `dist/windows/`. No se borran compilaciones previas ni se sustituye un ZIP de la misma versión. El script rechaza rutas de salida fuera del proyecto y enlaces o uniones en esas rutas. PyInstaller se ejecuta con `--clean`, sin UPX.
-
-## Contenido y tamaño
-
-El ZIP de `dist/releases/` contiene una carpeta `FortniteChestTracker/`, el ejecutable, `_internal/`, `GUIA_USO.md`, licencias, inventario de dependencias, información de versión y manifiesto SHA256 de los archivos. Incluye el PNG del cofre y todos los archivos del modelo español. El modelo ocupa aproximadamente **57,5 MiB sin comprimir** (60,3 MB); el catálogo anuncia una descarga de 39 MB. El tamaño final de carpeta y ZIP se imprime al terminar cada compilación y depende de Python y las bibliotecas nativas: debe usarse esa medición antes de publicar.
-
-No se incluyen detector, OCR, OpenCV, torch, CUDA, vídeos, capturas, dataset, estadísticas, configuración del usuario ni registros Excel existentes. La app crea sus datos propios en `%LOCALAPPDATA%\FortniteChestTracker`. El modelo y la imagen se leen desde los recursos incluidos; el reconocimiento de voz funciona sin conexión después de extraer el ZIP.
-
-El paquete de Python de Vosk importa utilidades como requests, tqdm y srt; sus dependencias necesarias se incluyen además de Vosk, sounddevice, CFFI, Pillow y openpyxl. No se recogen paquetes completos del entorno de entrenamiento. El hook de sounddevice puede encontrar varias arquitecturas: el spec conserva solamente `libportaudio64bit.dll`, sin ASIO. Vosk necesita además sus DLL de GCC/MinGW.
-
-## Automatización y revisión
-
-`.github/workflows/windows-build.yml` compila manualmente o al subir una etiqueta `v*`, en Windows 2022 con Python y paquetes fijados. Descarga el ZIP oficial del modelo y verifica su SHA256 **antes** de extraerlo. Publica el ZIP y su archivo `.sha256` como artefactos de Actions durante 30 días. No crea una Release ni publica binarios automáticamente.
-
-Para comprobar una descarga:
-
-```powershell
-Get-FileHash .\FortniteChestTracker-0.1.0-windows-x64.zip -Algorithm SHA256
-```
-
-Compara el resultado con el archivo `.sha256` de la misma compilación. Antes de compartir un binario, comprueba en un perfil limpio que abre, reconoce voz sin red, permite configurar/desactivar un atajo y guarda una partida sin necesitar Microsoft Excel.
-
-El ejecutable actual **no está firmado**. Windows puede mostrar avisos de reputación o del editor. No se pide desactivar Microsoft Defender, SmartScreen ni otros controles del equipo; una distribución con firma requiere un certificado y un proceso de firma aparte.
-
-Las versiones y entradas fijadas permiten repetir el proceso, pero el ZIP no promete igualdad de bytes entre compilaciones: incluye fechas de compilación y archivos generados. Consulta [licencias](LICENCIAS.md) y la [documentación oficial de spec files](https://pyinstaller.org/en/stable/spec-files.html).
+Consulta [licencias](LICENCIAS.md), [las notas de v0.2.0](RELEASE_NOTES_SINGLEFILE.md)
+y la [documentación oficial de spec files](https://pyinstaller.org/en/stable/spec-files.html).

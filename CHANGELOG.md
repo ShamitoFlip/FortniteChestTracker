@@ -1,5 +1,24 @@
 # Historial de cambios
 
+## v0.2.0 — en preparación
+
+- Nueva distribución en un único `.exe` para Windows x64, con Python, modelo
+  español, bibliotecas, arte, guía y avisos de terceros incluidos.
+- Extracción temporal de recursos durante el arranque mediante PyInstaller;
+  se conservan informes, respaldos y configuración en
+  `%LOCALAPPDATA%\FortniteChestTracker`.
+- Ventana integrada **Ayuda y licencias** para consultar la guía y los textos legales.
+- Icono del ejecutable basado en el cofre actual.
+- Compilación mediante `build_singlefile.ps1`, desde `.venv-build` separado del
+  entorno de visión, con checksum e informe de validación junto al artefacto.
+- Se conserva el formato carpeta de v0.1.0 como alternativa. Las herramientas
+  experimentales de visión y vídeo continúan en el repositorio y no se empaquetan
+  en el contador de voz.
+
+Publicación y validación de ejecución pendientes. Las pruebas de código anteriores
+no sustituyen una prueba del nuevo ejecutable. Consulta
+[las notas del ejecutable único](docs/RELEASE_NOTES_SINGLEFILE.md).
+
 ## v0.1.0 — 2026-12-02
 
 Primera versión preparada para distribuir el contador por voz en Windows.

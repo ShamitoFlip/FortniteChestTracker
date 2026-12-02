@@ -48,6 +48,12 @@ class VoiceOverlay:
         self.active_period = None
         self.chest_frames = load_chest_frames(window,chest_asset)
         self.has_chest_art = bool(self.chest_frames)
+        if self.has_chest_art:
+            try:
+                # Aplicar el cofre también a las ventanas hijas, sin otro archivo.
+                window.iconphoto(True, self.chest_frames[-1])
+            except tk.TclError:
+                pass
         self._animation_after = None
         self._animation_step = 0
         self.count_var = tk.StringVar(window, str(counter.value))
@@ -195,9 +201,17 @@ class VoiceOverlay:
         tk.Label(body, textvariable=self.status_var, background=self.PANEL_COLOR,
                  foreground='#c8d1dc', font=('Segoe UI', 9), wraplength=298,
                  justify='center').pack(fill='x', pady=(3, 1))
-        tk.Label(body, text='Fortnite: ventana sin bordes · arrastra el número',
+        self.help_button = tk.Button(body, text='Ayuda y licencias', command=self.show_help,
                  background=self.PANEL_COLOR, foreground='#8294a6',
-                 font=('Segoe UI', 8)).pack(side='bottom', pady=(2, 0))
+                 activebackground='#274055', activeforeground='white', borderwidth=0,
+                 highlightthickness=0, padx=0, pady=0, cursor='hand2',
+                 font=('Segoe UI', 8))
+        self.help_button.pack(side='bottom', pady=(2, 0))
+
+    def show_help(self):
+        if self.closed:return None
+        from bundle_help import show_bundle_help
+        return show_bundle_help(self.window)
 
     def _bind_drag(self, *widgets):
         for widget in widgets:

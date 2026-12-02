@@ -65,6 +65,7 @@ try {
     } else {
         Invoke-Python -Arguments @('-B', '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_voice*.py')
         Invoke-Python -Arguments @('-B', '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_app_paths*.py')
+        Invoke-Python -Arguments @('-B', '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_bundle*.py')
     }
     # Cada ejecución usa carpetas nuevas; no borra ni reemplaza builds anteriores.
     $buildId = $Version + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 6)
@@ -80,6 +81,13 @@ try {
                                '--distpath', $distPath, (Join-Path $repoRoot 'FortniteChestTracker.spec'))
     $bundlePath = Join-Path $distPath 'FortniteChestTracker'
     if (-not (Test-Path -LiteralPath (Join-Path $bundlePath 'FortniteChestTracker.exe'))) { throw 'No se generó el ejecutable.' }
+    # En onedir, resource_root() apunta a _internal. La ayuda congelada debe
+    # encontrar guía y licencias antes de ejecutar su diagnóstico.
+    $resourceRoot = Join-Path $bundlePath '_internal'
+    if (-not (Test-Path -LiteralPath $resourceRoot -PathType Container)) { throw 'Falta la carpeta interna de recursos.' }
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'GUIA_USO.md') -Destination $resourceRoot
+    Copy-Item -LiteralPath (Join-Path $repoRoot 'docs\LICENCIAS.md') -Destination $resourceRoot
+    Invoke-Python -Arguments @('-B', (Join-Path $repoRoot 'scripts\collect_licenses.py'), '--output', $resourceRoot)
     if ($SkipExecutableTest) {
         Write-Warning ('El ejecutable se empaqueta SIN validación de ejecución: ' + $ExecutableTestSkippedReason)
     } else {
@@ -97,7 +105,11 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $repoRoot 'GUIA_USO.md') -Destination $bundlePath
     Copy-Item -LiteralPath (Join-Path $repoRoot 'docs\LICENCIAS.md') -Destination $bundlePath
-    Invoke-Python -Arguments @('-B', (Join-Path $repoRoot 'scripts\collect_licenses.py'), '--output', $bundlePath)
+    # Conservar también avisos legibles junto al EXE sin repetir las descargas.
+    foreach ($notice in @('THIRD_PARTY_LICENSES.md', 'DEPENDENCIES.json')) {
+        Copy-Item -LiteralPath (Join-Path $resourceRoot $notice) -Destination $bundlePath
+    }
+    Copy-Item -LiteralPath (Join-Path $resourceRoot 'LICENSES') -Destination $bundlePath -Recurse
     $forbidden = Get-ChildItem -LiteralPath $bundlePath -File -Recurse | Where-Object {
         $_.Extension -in @('.xlsx', '.sqlite', '.sqlite3', '.db', '.mp4', '.avi', '.pt', '.onnx') -or
         $_.FullName -match '[\\/](dataset|capturas|training_videos|torch|torchvision|ultralytics|cv2)[\\/]'

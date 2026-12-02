@@ -14,11 +14,16 @@ def run_self_test(report_path, model_path):
         'vault_in_grammar': False,
         'art_frames': 0,
         'ui_loaded': False,
+        'overlay_loaded': False,
+        'overlay_undo': False,
+        'report_loaded': False,
+        'bundled_documentation': False,
         'audio_backend_loaded': False,
         'workbook_roundtrip': False,
         'audio_recorded': False,
     }
     window = None
+    overlay = None
     stage = 'dependencias'
     try:
         import vosk
@@ -28,10 +33,13 @@ def run_self_test(report_path, model_path):
         import tkinter as tk
 
         from overlay_art import load_chest_frames
-        from voice_commands import normalize_command
+        from voice_commands import VoiceCounter, normalize_command
         from voice_excel import ExcelMatchLog
         from voice_microphone import decoder_grammar
         from voice_setup import model_ready
+        from voice_overlay import VoiceOverlay
+        from voice_report_view import ReportOpener
+        from bundle_help import load_documentation
 
         stage = 'modelo de voz'
         if not model_ready(model_path):
@@ -58,6 +66,23 @@ def run_self_test(report_path, model_path):
         if len(frames) != 3:
             raise ValueError('No se cargaron los cuadros del cofre.')
 
+        stage = 'contador visual'
+        counter = VoiceCounter(mode='consecutive')
+        overlay = VoiceOverlay(window, counter, listener=None, shortcut_controller=None)
+        report['overlay_loaded'] = not overlay.closed and overlay.has_chest_art
+        overlay._show_result(counter.process('bóveda'))
+        added = counter.value == 5 and overlay.count_var.get() == '5'
+        overlay.compact_undo_button.invoke()
+        report['overlay_undo'] = added and counter.value == 0 and overlay.count_var.get() == '0'
+        report['report_loaded'] = callable(ReportOpener)
+        if not all(report[key] for key in ('overlay_loaded', 'overlay_undo', 'report_loaded')):
+            raise ValueError('No se pudo comprobar el contador visual.')
+
+        stage = 'ayuda y licencias'
+        report['bundled_documentation'] = load_documentation().available
+        if not report['bundled_documentation']:
+            raise ValueError('Falta documentación incluida.')
+
         stage = 'registro Excel temporal'
         with tempfile.TemporaryDirectory(prefix='fortnite-self-test-') as temporary:
             log = ExcelMatchLog(Path(temporary) / 'partidas.xlsx')
@@ -76,6 +101,11 @@ def run_self_test(report_path, model_path):
         # No incluir mensajes de librerías: pueden contener rutas personales absolutas.
         report['error'] = f'{stage}: {type(exc).__name__}'
     finally:
+        if overlay is not None:
+            try:
+                overlay.close()
+            except Exception:
+                pass
         if window is not None:
             try:
                 window.destroy()

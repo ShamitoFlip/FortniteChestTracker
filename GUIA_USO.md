@@ -1,14 +1,23 @@
 # Guía de uso — Fortnite Chest Tracker
 
-## Abrir el paquete de Windows
+## Abrir el ejecutable único v0.2.0
 
-Extrae **todo el contenido del ZIP** y abre `FortniteChestTracker.exe` desde la
-carpeta extraída. Mantén a su lado `_internal/` y el resto del paquete. No abras el
-ejecutable directamente desde el ZIP ni copies únicamente el `.exe`.
+La versión de un solo archivo está **en preparación; su publicación y validación
+de ejecución están pendientes**. El nombre previsto es
+`FortniteChestTracker-0.2.0-windows-x64.exe`.
 
-El paquete incluye lo necesario para ejecutar el contador: no requiere instalar
-Python ni Microsoft Excel. El modelo español y el arte del cofre están incluidos.
-Puedes usar la voz sin conexión a Internet una vez que tienes el paquete completo.
+Esta variante se abre desde el `.exe` y no necesita una carpeta `_internal/` a su
+lado. Incluye Python, el modelo español, el arte del cofre, las bibliotecas y la
+documentación. No necesitas instalar Python ni Microsoft Excel. Una vez descargado
+el archivo completo, el reconocimiento de voz funciona sin conexión a Internet.
+
+Al abrir, PyInstaller extrae sus recursos a una carpeta temporal de Windows para
+ejecutarlos. Es parte del arranque, no una instalación de Python. La preparación
+puede tardar; los datos que guardas usan una carpeta persistente distinta.
+
+Si usas el **ZIP de v0.1.0**, extrae todo su contenido y abre
+`FortniteChestTracker.exe` desde la carpeta extraída. Esa variante sí necesita
+`_internal/` y el resto del paquete a su lado; copiar únicamente su `.exe` no basta.
 
 ## Conocer el contador compacto
 
@@ -23,6 +32,15 @@ La ventana comienza compacta y **pausada**:
 Arrastra el número o el cofre para mover la ventana. El contador permanece encima
 de otras ventanas. Si no aparece sobre Fortnite, prueba el modo ventana sin bordes.
 Compactar conserva el estado del micrófono: no lo pausa automáticamente.
+
+## Consultar la ayuda y las licencias
+
+Abre **⋯ → Ayuda y licencias**. La ventana contiene las pestañas **Ayuda** y
+**Licencias**, con texto desplazable y botón **Cerrar**. También se cierra con X o
+Esc. Puedes consultar la documentación mientras mantienes el contador abierto.
+
+En el ejecutable único, la guía y los avisos legales están incluidos dentro del
+archivo. No necesitas descargar documentos adicionales para consultarlos.
 
 ## Escuchar y sumar por voz
 
@@ -156,7 +174,13 @@ En la versión ejecutable, pega esta ruta en la barra del Explorador de archivos
 | `voice_shortcuts.json` | Atajo configurado. |
 
 Haz una copia de esa carpeta para conservar tus datos al cambiar de equipo.
-El modelo y el arte están en el paquete de la aplicación, separados de tus datos.
+Guardar una partida crea o actualiza el Excel; editar o borrar datos puede crear
+respaldos, y guardar un atajo crea su configuración. Los recursos del programa usan
+TEMP durante el arranque y los datos que guardas se conservan en esta carpeta.
+
+En el mismo equipo y perfil de Windows, cerrar la aplicación o reemplazar su `.exe`
+conserva esos datos. Cierra la aplicación antes de actualizarla. El modelo, el arte
+y la documentación se extraen desde el ejecutable, separados de tus datos.
 Desde el código fuente, las rutas predeterminadas están junto al proyecto.
 
 ## Si algo no funciona
@@ -166,12 +190,15 @@ Desde el código fuente, las rutas predeterminadas están junto al proyecto.
   el dispositivo y la pronunciación pueden afectar al reconocimiento.
 - **No hay micrófono:** revisa el dispositivo de entrada y sus permisos en Windows.
   Los botones y el atajo siguen disponibles si el micrófono falla.
-- **Falta un recurso al abrir el ejecutable:** vuelve a extraer el ZIP completo y
-  conserva `_internal/` junto al `.exe`.
+- **Falta un recurso al abrir el ejecutable único:** comprueba que tienes el archivo
+  completo y conserva el mensaje de error. Si usas el ZIP de v0.1.0, extrae todo el
+  paquete y mantén `_internal/` junto a su `.exe`.
 - **No guarda Excel:** conserva el total, cierra el libro en otras aplicaciones y
   reintenta. Si el archivo se editó fuera del tracker, pulsa Actualizar y revísalo.
 - **El atajo no responde:** confirma que está activado, vuelve al juego y suelta el
   botón antes de pulsarlo de nuevo. Puedes capturar otra entrada.
+- **Windows bloquea el inicio:** conserva el mensaje para revisarlo. El formato de
+  un solo archivo no garantiza que una directiva de control de aplicaciones lo permita.
 
 La aplicación cuenta órdenes voluntarias. No detecta por sí sola aperturas o
 destrucciones de cofres y no se garantiza compatibilidad con sistemas antitrampas.

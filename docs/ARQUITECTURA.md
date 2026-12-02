@@ -28,6 +28,12 @@ Micrófono → voice_microphone → voice_commands → voice_overlay
 | `voice_shortcuts.py` | Un atajo configurable, estado de teclas Windows, captura voluntaria y persistencia JSON. |
 | `voice_shortcut_dialog.py` | Formulario para capturar, revisar, guardar o desactivar el atajo. |
 | `app_paths.py` | Resolución de recursos del paquete y rutas de datos según ejecución desde código o ejecutable. |
+| `bundle_help.py` | Lectura de documentación incluida y ventana no modal Ayuda y licencias. |
+| `bundle_smoke.py` | Diagnóstico de carga de componentes, contador visual, documentación y Excel temporal, sin grabar audio. |
+| `packaging_config.py` | Análisis compartido de los formatos carpeta/archivo único, recursos permitidos, bibliotecas nativas y exclusiones de visión/GPU. |
+| `build_singlefile.ps1` | Preparación y compilación del ejecutable único, pruebas, checksum e informe de validación. |
+| `scripts/inspect_executable.py` | Inspección estática del archivo PE y del contenido PyInstaller: recursos, icono, módulos, hashes y búsqueda de archivos privados. |
+| `scripts/collect_licenses.py` | Recopilación de inventario y avisos de terceros para incluirlos en la distribución. |
 
 El reconocedor emite eventos; la interfaz los drena con un temporizador de Tk.
 Sólo los resultados finales que acepta `VoiceCounter` modifican el total. Los
@@ -71,15 +77,44 @@ una hoja por período; no reemplazan el registro principal.
 
 ## Recursos y datos del ejecutable
 
-La distribución de Windows contiene `FortniteChestTracker.exe` y `_internal/`.
-El modelo `vosk-model-small-es-0.42`, el arte y las bibliotecas se distribuyen como
-recursos del paquete. Los avisos de terceros se conservan en `LICENSES/`.
+La nueva distribución v0.2.0 prepara
+`FortniteChestTracker-0.2.0-windows-x64.exe` mediante PyInstaller `onefile`.
+Incluye el intérprete, bibliotecas nativas, modelo `vosk-model-small-es-0.42`,
+arte del cofre, guía, inventario, información de compilación y avisos de terceros.
+No necesita una carpeta `_internal/` externa. Al abrir, PyInstaller extrae los
+recursos a una carpeta temporal de Windows; `resource_root()` resuelve esa raíz
+mediante `sys._MEIPASS`. Esa extracción no instala Python.
+
+La variante v0.1.0 en carpeta sigue como alternativa: contiene
+`FortniteChestTracker.exe`, `_internal/`, documentación y `LICENSES/`, y requiere
+extraer y conservar el paquete completo.
+
+`bundle_help.py` lee la guía y los avisos desde los recursos, incluidos los textos
+de `LICENSES/`. Abre un visor hijo con las pestañas Ayuda y Licencias, sin bloquear
+el contador ni ejecutar un proceso externo. En fuente usa `docs/LICENCIAS.md`
+como alternativa cuando no existe el resumen de licencias generado.
+
+La compilación usa `.venv-build`, separado del entorno de entrenamiento.
+`packaging_config.py` comparte la selección de recursos de ambos formatos y
+excluye módulos de visión y GPU. `scripts/inspect_executable.py` inspecciona el
+archivo sin iniciarlo y marca `execution_tested: false`; su resultado no acredita
+que la aplicación haya arrancado. El diagnóstico ejecutable de `bundle_smoke.py`
+comprueba componentes, contador visual, ayuda incluida y un libro temporal sin
+grabar audio. El compilador registra por separado el resultado de ejecución o un
+bloqueo del sistema. La construcción y la validación del nuevo archivo único están
+pendientes; las pruebas desde fuente no sustituyen esas comprobaciones.
 
 Al ejecutar el binario, las rutas predeterminadas modificables están bajo
 `%LOCALAPPDATA%\FortniteChestTracker`: el libro en `reportes/`, sus copias en
 `reportes/respaldo/` y las preferencias en `voice_shortcuts.json`. Desde el código,
 se mantienen los valores predeterminados relativos al proyecto. Los argumentos
 explícitos, como `--excel-file` y `--shortcut-settings`, permiten otras rutas.
+Los recursos temporales y los datos persistentes tienen destinos separados:
+guardar partidas, crear respaldos y configurar el atajo sí escribe archivos del
+usuario, que permanecen al cerrar o actualizar el `.exe` en el mismo perfil.
+
+Los detalles de compilación y sus estados están en
+[Distribución para Windows](DISTRIBUCION.md).
 
 ## Circuito experimental de visión y vídeo
 
