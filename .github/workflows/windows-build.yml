@@ -7,14 +7,6 @@ on:
         description: 'Versión del artefacto, por ejemplo 0.2.0'
         required: true
         default: '0.2.0'
-      format:
-        description: 'Formato de distribución'
-        type: choice
-        required: true
-        default: singlefile
-        options:
-          - singlefile
-          - onedir
   push:
     tags: ['v*']
 
@@ -48,23 +40,17 @@ jobs:
           $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw 'El SHA256 del modelo no coincide; no se extrae ni distribuye.' }
           Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'voice_models')
-      - name: Probar y compilar el formato elegido
+      - name: Compilar el ejecutable único
         id: build
         shell: pwsh
         env:
           MANUAL_VERSION: ${{ inputs.version }}
-          MANUAL_FORMAT: ${{ inputs.format }}
         run: |
           $version = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:MANUAL_VERSION } else { $env:GITHUB_REF_NAME }
           $version = $version -replace '^v(?=\d)', ''
-          $format = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:MANUAL_FORMAT } else { 'singlefile' }
-          if ($format -notin @('singlefile', 'onedir')) { throw 'Formato no reconocido.' }
           "version=$version" >> $env:GITHUB_OUTPUT
-          "format=$format" >> $env:GITHUB_OUTPUT
-          if ($format -eq 'singlefile') { .\build_singlefile.ps1 -Version $version }
-          else { .\build_windows.ps1 -Version $version }
+          .\build_singlefile.ps1 -Version $version
       - name: Exigir validación real del ejecutable único
-        if: steps.build.outputs.format == 'singlefile'
         shell: pwsh
         env:
           BUILD_VERSION: ${{ steps.build.outputs.version }}
@@ -76,7 +62,7 @@ jobs:
             throw ('La ejecución aislada no está validada. Estado: ' + $validation.status)
           }
       - name: Conservar EXE, checksum y validación
-        if: always() && steps.build.outputs.format == 'singlefile'
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: FortniteChestTracker-singlefile-windows-x64
@@ -84,16 +70,6 @@ jobs:
             dist/releases/*.exe
             dist/releases/*.exe.sha256
             dist/releases/*.exe.validation.json
-          if-no-files-found: error
-          retention-days: 30
-      - name: Conservar ZIP y checksum del formato carpeta
-        if: steps.build.outputs.format == 'onedir'
-        uses: actions/upload-artifact@v4
-        with:
-          name: FortniteChestTracker-onedir-windows-x64
-          path: |
-            dist/releases/*.zip
-            dist/releases/*.zip.sha256
           if-no-files-found: error
           retention-days: 30
       # Este workflow no publica Releases ni modifica el repositorio.

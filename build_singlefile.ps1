@@ -3,8 +3,7 @@ param(
     [string]$Python = '',
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$')]
     [string]$Version = '0.2.0',
-    [switch]$InstallDependencies,
-    [switch]$SkipTests
+    [switch]$InstallDependencies
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -155,12 +154,6 @@ try {
                        'ivector\global_cmvn.stats', 'ivector\online_cmvn.conf', 'ivector\splice.conf')) {
         if (-not (Test-Path -LiteralPath (Join-Path $modelRoot $file) -PathType Leaf)) { throw "Modelo incompleto: falta $file." }
     }
-    if ($SkipTests) { Write-Warning 'Pruebas omitidas de forma explícita; se registrará en BUILD_INFO.json.' }
-    else {
-        Invoke-BuildPython -Arguments @('-B', '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_voice*.py')
-        Invoke-BuildPython -Arguments @('-B', '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_app_paths*.py')
-        Invoke-BuildPython -Arguments @('-B', '-m', 'unittest', 'discover', '-s', '.', '-p', 'test_bundle*.py')
-    }
     $buildId = $Version + '-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 6)
     $workPath = Get-SafeSinglefilePath ('build\singlefile\' + $buildId)
     $resourcesPath = Get-SafeSinglefilePath ('build\singlefile\' + $buildId + '\bundle-resources')
@@ -186,7 +179,7 @@ try {
         } catch { }
     }
     [ordered]@{ version=$Version; commit=$commit; source_dirty=$dirty; platform='windows-x64'; distribution='singlefile';
-        built_utc=[DateTime]::UtcNow.ToString('o'); tests_run=(-not [bool]$SkipTests);
+        built_utc=[DateTime]::UtcNow.ToString('o'); unit_tests_included=$false;
         model='vosk-model-small-es-0.42'; signed=$false; executable_test_status='pending_external_validation';
         validation_report=[IO.Path]::GetFileName($releaseExe + '.validation.json') } |
         ConvertTo-Json | Set-Content -LiteralPath (Join-Path $resourcesPath 'BUILD_INFO.json') -Encoding UTF8

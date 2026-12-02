@@ -20,7 +20,7 @@ El candidato compilado aprobó la ejecución desde una copia aislada con sólo e
 sin grabar audio. También se aprobaron 346 pruebas del código. La Release está
 publicada y la validación remota sigue pendiente; no se ha probado en otro PC o una VM sin
 Python instalado. Consulta
-[las notas del ejecutable único](docs/RELEASE_NOTES_SINGLEFILE.md).
+[la documentación de distribución](docs/DISTRIBUCION.md).
 
 ## v0.1.0 — 2026-12-02
 

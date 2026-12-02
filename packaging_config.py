@@ -1,4 +1,4 @@
-"""Análisis compartido de las distribuciones por carpeta y de un solo archivo."""
+"""Dependencias y recursos necesarios para el ejecutable único del contador."""
 from importlib.util import find_spec
 from pathlib import Path
 import struct

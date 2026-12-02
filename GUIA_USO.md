@@ -13,10 +13,6 @@ Al abrir, PyInstaller extrae sus recursos a una carpeta temporal de Windows para
 ejecutarlos. Es parte del arranque, no una instalación de Python. La extracción
 puede tardar; los datos que guardas usan una carpeta persistente distinta.
 
-Si usas el **ZIP de v0.1.0**, extrae todo su contenido y abre
-`FortniteChestTracker.exe` desde la carpeta extraída. Esa variante sí necesita
-`_internal/` y el resto del paquete a su lado; copiar únicamente su `.exe` no basta.
-
 ## Conocer el contador compacto
 
 La ventana comienza compacta y **pausada**:
@@ -188,9 +184,8 @@ Desde el código fuente, las rutas predeterminadas están junto al proyecto.
   el dispositivo y la pronunciación pueden afectar al reconocimiento.
 - **No hay micrófono:** revisa el dispositivo de entrada y sus permisos en Windows.
   Los botones y el atajo siguen disponibles si el micrófono falla.
-- **Falta un recurso al abrir el ejecutable único:** comprueba que tienes el archivo
-  completo y conserva el mensaje de error. Si usas el ZIP de v0.1.0, extrae todo el
-  paquete y mantén `_internal/` junto a su `.exe`.
+- **Falta un recurso al abrir el ejecutable:** comprueba que tienes el archivo
+  completo y conserva el mensaje de error.
 - **No guarda Excel:** conserva el total, cierra el libro en otras aplicaciones y
   reintenta. Si el archivo se editó fuera del tracker, pulsa Actualizar y revísalo.
 - **El atajo no responde:** confirma que está activado, vuelve al juego y suelta el

@@ -1,4 +1,10 @@
-mss>=9.0
-numpy>=1.26
-opencv-python>=4.8
-# IA opcional: requirements-yolo.txt en otro entorno; OCR no necesita PyTorch.
+# Dependencias del contador por voz para Python 3.12 en Windows.
+# No necesita OpenCV, torch, CUDA ni servicios de reconocimiento en la nube.
+vosk>=0.3.45,<0.4
+sounddevice>=0.5.6,<0.6
+
+# Reescalado del icono con transparencia; hay fallback Tk si falta.
+Pillow>=10.4,<13
+
+# Guardar una fila por partida sin necesitar Microsoft Excel instalado.
+openpyxl>=3.1,<4
