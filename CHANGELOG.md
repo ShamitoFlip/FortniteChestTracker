@@ -1,6 +1,6 @@
 # Historial de cambios
 
-## v0.2.1 — 2026-12-02
+## v0.2.1 — 2026-12-02 — Código optimizado; ejecutable sin validar
 
 - Menos trabajo en reposo: el sondeo de voz se reduce en pausa y se detiene en
   modo manual; los atajos sin asignar o deshabilitados no programan consultas.
@@ -18,6 +18,13 @@
 Las mediciones de tareas aisladas no representan precisión acústica ni una mejora
 medida de los FPS del juego. Las comprobaciones se ejecutan temporalmente fuera
 del proyecto; no se vuelven a añadir los archivos de pruebas eliminados.
+
+Pasaron 346 comprobaciones de regresión y los casos adicionales de caché,
+temporizadores y reapertura del editor. El código arranca y completa el diagnóstico
+sin grabar audio. El EXE x64 generado pasó la inspección estática de recursos,
+icono y ausencia de consola, pero Windows bloqueó su lanzamiento con una política
+de control de aplicaciones (4551). No se publica como Release validada. La descarga
+principal sigue siendo v0.2.0; no se cambiaron las protecciones de Windows.
 
 ## v0.2.0 — 2026-12-02
 

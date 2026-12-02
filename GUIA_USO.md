@@ -2,7 +2,7 @@
 
 ## Abrir el ejecutable único
 
-Abre `FortniteChestTracker-0.2.1-windows-x64.exe`.
+Abre el archivo `.exe` de la versión descargada desde Releases.
 
 Esta variante se abre desde el `.exe` y no necesita una carpeta `_internal/` a su
 lado. Incluye Python, el modelo español, el arte del cofre, las bibliotecas y la

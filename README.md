@@ -5,9 +5,9 @@ teclado o mouse. Abre compacto y con el micrófono pausado.
 
 ## Abrir la aplicación
 
-[Descargar FortniteChestTracker v0.2.1 para Windows x64](https://github.com/ShamitoFlip/FortniteChestTracker/releases/download/v0.2.1/FortniteChestTracker-0.2.1-windows-x64.exe).
+[Descargar FortniteChestTracker v0.2.0 para Windows x64](https://github.com/ShamitoFlip/FortniteChestTracker/releases/download/v0.2.0/FortniteChestTracker-0.2.0-windows-x64.exe).
 
-1. Abre `FortniteChestTracker-0.2.1-windows-x64.exe`.
+1. Abre `FortniteChestTracker-0.2.0-windows-x64.exe`.
 2. Pulsa **⋯ → Escuchar** y di una orden completa, dejando una pausa al terminar.
 3. Consulta **⋯ → Ayuda y licencias** para ver la guía incluida.
 
@@ -15,6 +15,11 @@ Sólo necesitas el `.exe`: incluye Python, el modelo español y el arte del cofr
 Al abrir extrae recursos a una carpeta temporal de Windows. No requiere instalar
 Python ni Microsoft Excel; el reconocimiento funciona localmente sin enviar ni
 guardar grabaciones de audio.
+
+El código incluye las optimizaciones de v0.2.1. Su compilación local pasó la
+inspección estática, pero Windows bloqueó el arranque (control de aplicaciones,
+código 4551). No se ha publicado como actualización validada ni reemplaza v0.2.0.
+Consulta [el estado de distribución](docs/DISTRIBUCION.md).
 
 ## Controles principales
 
