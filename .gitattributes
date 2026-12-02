@@ -1,0 +1,19 @@
+# Textos UTF-8; normalizar los finales de línea del repositorio a LF.
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Scripts PowerShell con finales de línea de Windows al extraerlos.
+*.ps1 text eol=crlf
+
+# Recursos binarios: no convertir finales de línea ni producir diffs de texto.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary

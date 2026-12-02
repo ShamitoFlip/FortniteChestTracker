@@ -1,0 +1,59 @@
+name: Compilar Windows x64
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión del ZIP, por ejemplo 0.1.0'
+        required: true
+        default: '0.1.0'
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+          architecture: 'x64'
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - name: Preparar entorno limpio
+        shell: pwsh
+        run: |
+          python -m venv .venv-build
+          .\.venv-build\Scripts\python.exe -m pip install -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudieron instalar las dependencias.' }
+      - name: Descargar y verificar modelo español oficial
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'vosk-model-small-es-0.42.zip'
+          Invoke-WebRequest -Uri 'https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip' -OutFile $archive
+          $expected = '09b239888f633ef2f0b4e09736e3d9936acfd810bc65d53fad45261762c6511f'
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw 'El SHA256 del modelo no coincide; no se extrae ni distribuye.' }
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $env:GITHUB_WORKSPACE 'voice_models')
+      - name: Probar y crear ZIP con licencias
+        shell: pwsh
+        env:
+          MANUAL_VERSION: ${{ inputs.version }}
+        run: |
+          $version = if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { $env:MANUAL_VERSION } else { $env:GITHUB_REF_NAME }
+          .\build_windows.ps1 -Version $version
+      - name: Conservar ZIP y checksum como artefactos
+        uses: actions/upload-artifact@v4
+        with:
+          name: FortniteChestTracker-windows-x64
+          path: |
+            dist/releases/*.zip
+            dist/releases/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+      # Este workflow no publica Releases ni modifica el repositorio.

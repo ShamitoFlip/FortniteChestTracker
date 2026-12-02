@@ -1,0 +1,25 @@
+# Entorno de compilación probado: Python 3.12.10, Windows x64.
+# Solo voz y empaquetado; no incluye YOLO, CUDA ni dependencias del juego.
+altgraph==0.17.5
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+colorama==0.4.6
+et_xmlfile==2.0.0
+idna==3.20
+openpyxl==3.1.5
+packaging==26.4
+pefile==2024.8.26
+pillow==12.3.0
+pycparser==3.12
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+pywin32-ctypes==0.2.3
+requests==2.34.2
+setuptools==84.2.1
+sounddevice==0.5.6
+srt==3.5.3
+tqdm==4.70.1
+urllib3==2.8.0
+vosk==0.3.45
+websockets==17.4

@@ -1,0 +1,4 @@
+mss>=9.0
+numpy>=1.26
+opencv-python>=4.8
+# IA opcional: requirements-yolo.txt en otro entorno; OCR no necesita PyTorch.

@@ -1,0 +1,5 @@
+# Entorno opcional separado con Python 3.12. Instalar primero torch/torchvision CUDA.
+-r requirements.txt
+torch>=2.6,<3
+torchvision>=0.21,<1
+ultralytics>=8.3,<9
