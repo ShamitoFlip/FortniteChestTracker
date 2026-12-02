@@ -263,13 +263,17 @@ class ShortcutController:
         if (not self.available or self._suspended or self._capturing
                 or binding is None or not binding.enabled):
             return 0
-        down = self._read_down(_MODIFIER_VKS | {binding.vk})
+        # Revisar la tecla principal siempre a 20 ms. Los modificadores solo
+        # hacen falta ante un flanco nuevo; sostener o soltar no puede sumar.
+        primary_down = binding.vk in self._read_down((binding.vk,))
         if not self.available:
             return 0
-        primary_down = binding.vk in down
         fresh_press = primary_down and not self._primary_held
         self._primary_held = primary_down
-        if (fresh_press and not down & _WIN_VKS
+        if not fresh_press:
+            return 0
+        down = self._read_down(_MODIFIER_VKS)
+        if (self.available and not down & _WIN_VKS
                 and _modifier_mask(down) == binding.modifiers):
             return binding.amount
         return 0

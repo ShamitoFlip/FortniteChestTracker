@@ -65,8 +65,7 @@ def main():
                               'sample_rate':info['default_samplerate'],'audio_recorded':False},ensure_ascii=False))
             return 0 if model_ready(args.model) else 1
         from voice_overlay import VoiceOverlay
-        counter=VoiceCounter(args.min_confidence,mode=args.mode)
-        for _ in range(args.initial_count):counter.add()
+        counter=VoiceCounter(args.min_confidence,mode=args.mode,initial_count=args.initial_count)
         listener=None if args.manual else MicrophoneRecognizer(args.model,args.device,mode=args.mode)
         from voice_excel import ExcelMatchLog
         match_log=ExcelMatchLog(args.excel_file)
@@ -80,7 +79,7 @@ def main():
         from voice_report_view import ReportOpener
         shortcuts=None if args.no_shortcuts else ShortcutController(args.shortcut_settings)
         window=tk.Tk()
-        report_opener=ReportOpener(window,match_log.path)
+        report_opener=ReportOpener(window,match_log.path,log=match_log)
         def save_and_refresh(count):return save_to_register(match_log,report_opener,count)
         app=VoiceOverlay(window,counter,listener,args.opacity,compact=not args.expanded,save_handler=save_and_refresh,open_handler=report_opener.open,initial_match_number=initial_match_number,shortcut_controller=shortcuts)
         report_opener.on_changed=app.update_register

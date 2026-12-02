@@ -172,13 +172,17 @@ class VoiceCounter:
     MAX_REMEMBERED_UTTERANCES = 256
     MAX_BATCH_SIZE = MAX_BATCH_SIZE
 
-    def __init__(self, min_confidence=.80, mode='words'):
+    def __init__(self, min_confidence=.80, mode='words', *, initial_count=0):
         if not _valid_confidence(min_confidence):
             raise ValueError('El umbral de confianza debe ser finito y estar entre 0 y 1.')
+        if (not isinstance(initial_count, int) or isinstance(initial_count, bool)
+                or not 0 <= initial_count <= 100000):
+            raise ValueError('El total inicial debe ser un entero entre 0 y 100000.')
         self._mode = _validate_mode(mode)
         self._min_confidence = float(min_confidence)
-        self._value = 0
-        self._history = []
+        self._value = initial_count
+        # Equivale a N sumas de uno: Deshacer sigue quitando una por pulsación.
+        self._history = [1] * initial_count
         self._seen = OrderedDict()
         self._lock = RLock()
 

@@ -38,11 +38,27 @@ resultados finales aceptados modifican el total; los parciales muestran activida
 Cada suma queda como una operación para Deshacer. Reiniciar vacía ese historial.
 El audio se procesa localmente en memoria.
 
+El sondeo de voz usa 50 ms durante la escucha y 250 ms en pausa; en modo manual
+no programa ese temporizador. El atajo usa 20 ms sólo si está asignado, habilitado
+y disponible. Consulta los modificadores al detectar una pulsación nueva, sin
+cambiar la frecuencia de lectura de la tecla principal.
+
 El atajo consulta el estado de Windows y cuenta una transición por pulsación. La
 captura amplia sólo ocurre al solicitarla; el conteo se suspende al usar controles.
 El editor actualiza P y el destino de guardado sin cambiar los cofres en curso.
 Las mutaciones del libro comprueban revisiones, conservan respaldos y reemplazan
 el archivo después de escribirlo; sus identificadores no se reutilizan al borrar.
+
+El contador y el editor comparten un lector del registro. Las consultas leen los
+bytes y verifican SHA256 y día actual antes de reutilizar un snapshot inmutable;
+un archivo cambiado o dañado no devuelve datos de la caché. Las mutaciones siguen
+releyendo y validando el libro. El editor conserva las filas y la posición cuando
+se actualiza un snapshot idéntico.
+
+En una medición local con un libro sintético de 1.000 partidas, la mediana de 15
+consultas repetidas sin cambios pasó de 69,5 ms a 0,66 ms. En dos segundos con Tk
+oculto, voz pausada y sin atajo, los callbacks pasaron de 96 a 7. Son mediciones
+de esas tareas: no estiman precisión de voz, FPS del juego ni consumo total.
 
 PyInstaller incluye intérprete, modelo, bibliotecas, arte y documentación en el
 `.exe` y extrae recursos a TEMP al abrir. `resource_root()` resuelve esos recursos;

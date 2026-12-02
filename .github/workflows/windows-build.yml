@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión del artefacto, por ejemplo 0.2.0'
+        description: 'Versión del artefacto, por ejemplo 0.2.1'
         required: true
-        default: '0.2.0'
+        default: '0.2.1'
   push:
     tags: ['v*']
 

@@ -210,15 +210,18 @@ class ReportOpener:
     """Editor no modal: el filtro visual es independiente del grupo de guardado."""
     COLUMNS = HEADERS + ('Período',)
 
-    def __init__(self, parent, path, on_changed=None):
+    def __init__(self, parent, path, on_changed=None, *, log=None):
         self.parent = parent
         self.path = Path(path).expanduser().resolve()
         if self.path.suffix.lower() != '.xlsx':
             raise ValueError('El registro de partidas debe ser un archivo .xlsx.')
-        self.log = ExcelMatchLog(self.path)
+        if log is not None and Path(log.path).expanduser().resolve() != self.path:
+            raise ValueError('El registro compartido debe apuntar al mismo archivo Excel.')
+        self.log = ExcelMatchLog(self.path) if log is None else log
         self.on_changed = on_changed
         self.window = self.tree = self.groups_tree = self.status = None
         self.snapshot = None
+        self._rendered_snapshot = None
         self.selected_group = None
         self._group_ids = {}
         self.totals_var = self.active_var = None
@@ -260,6 +263,9 @@ class ReportOpener:
     def _create(self, snapshot):
         if self.parent is None:
             raise RuntimeError('No hay una ventana del contador para mostrar el editor.')
+        # Una ventana nueva necesita sus propias filas, incluso si Tk destruyó
+        # la anterior sin pasar por close().
+        self._rendered_snapshot = None
         self.window = tk.Toplevel(self.parent)
         window = self.window
         self.style = _dark_report_style(window)
@@ -335,6 +341,10 @@ class ReportOpener:
         self.dark_title_bar = _dark_title_bar(window)
 
     def _populate(self, snapshot):
+        # Una lectura validada idéntica conserva filas, selección y posición.
+        if snapshot is self._rendered_snapshot:
+            self.status.set(f'{self.path.name} · Fecha y hora de guardado; no representan duración de partida.')
+            return
         self.snapshot = snapshot
         if self.selected_group not in snapshot.groups:
             self.selected_group = None
@@ -353,6 +363,7 @@ class ReportOpener:
         self.active_var.set(f'Para próximos guardados: {snapshot.active_group or "día actual (automático)"}. Elegir un filtro no cambia este destino.')
         self._populate_matches()
         self.status.set(f'{self.path.name} · Fecha y hora de guardado; no representan duración de partida.')
+        self._rendered_snapshot = snapshot
 
     def _populate_matches(self):
         if self.snapshot is None or not self._exists():
@@ -585,6 +596,7 @@ class ReportOpener:
     def close(self):
         window = self.window
         self.window = self.tree = self.groups_tree = self.status = None
+        self._rendered_snapshot = None
         self.totals_var = self.active_var = None
         if window is not None:
             try:

@@ -15,6 +15,7 @@ class VoiceOverlay:
     En Windows el color de fondo se vuelve transparente usando Tk, sin hooks.
     """
     POLL_MS = 50
+    IDLE_POLL_MS = 250
     COMPACT_SIZE = (130, 120)
     PLAIN_COMPACT_SIZE = (130, 70)
     EXPANDED_SIZE = (330, 304)
@@ -273,13 +274,27 @@ class VoiceOverlay:
         top += event.y_root - pointer_y
         self.window.geometry(f'{left:+d}{top:+d}')
 
+    def _shortcuts_ready(self):
+        controller = self.shortcuts
+        if self.closed or controller is None:
+            return False
+        binding = controller.binding
+        return (controller.available and not controller.capturing
+                and binding is not None and binding.enabled)
+
     def _schedule_shortcuts(self):
-        if not self.closed and self.shortcuts is not None and self._shortcut_after is None:
+        if not self._shortcuts_ready():
+            if self._shortcut_after is not None:
+                try:self.window.after_cancel(self._shortcut_after)
+                except tk.TclError:pass
+                self._shortcut_after = None
+            return
+        if self._shortcut_after is None:
             self._shortcut_after = self.window.after(20, self._shortcut_tick)
 
     def _shortcut_tick(self):
         self._shortcut_after = None
-        if self.closed or self.shortcuts is None:return
+        if not self._shortcuts_ready():return
         try:
             # No sumar por escribir o pulsar controles de esta misma aplicación.
             focused = self.window.focus_displayof() is not None or self.window.grab_current() is not None
@@ -314,10 +329,19 @@ class VoiceOverlay:
         except Exception as exc:
             self.last_error = str(exc)
             self.status_var.set('No se pudo configurar el atajo: ' + str(exc))
+        finally:
+            # La captura tiene su propio sondeo; reanudar el atajo al cerrar,
+            # incluso si el usuario cancela o falla el diálogo.
+            self._schedule_shortcuts()
 
-    def _schedule(self):
-        if not self.closed and self._after_id is None:
-            self._after_id = self.window.after(self.POLL_MS, self._tick)
+    def _schedule(self, reset=False):
+        if reset and self._after_id is not None:
+            try:self.window.after_cancel(self._after_id)
+            except tk.TclError:pass
+            self._after_id = None
+        if not self.closed and self.listener is not None and self._after_id is None:
+            interval = self.POLL_MS if self.listening_requested else self.IDLE_POLL_MS
+            self._after_id = self.window.after(interval, self._tick)
 
     def _tick(self):
         self._after_id = None
@@ -327,9 +351,12 @@ class VoiceOverlay:
         self._schedule()
 
     def _show_result(self, result):
-        previous = int(self.count_var.get())
+        previous_text = self.count_var.get()
+        previous = int(previous_text)
         current = self.counter.value
-        self.count_var.set(str(current))
+        current_text = str(current)
+        if current_text != previous_text:
+            self.count_var.set(current_text)
         self.status_var.set(result.reason)
         if result.accepted and current > previous:self._animate_add(current-previous)
         elif result.accepted and (current < previous or result.action=='reset'):self._stop_add_animation()
@@ -444,6 +471,7 @@ class VoiceOverlay:
             except Exception as exc:
                 self.last_error = str(exc)
                 self.status_var.set('No se pudo detener el micrófono. Cierra la ventana para liberarlo.')
+        self._schedule(reset=True)
 
     def toggle_listening(self):
         if self.closed or self.listener is None:
@@ -465,6 +493,7 @@ class VoiceOverlay:
         self.listen_var.set('Pausar')
         self.mode_var.set('ACTIVANDO')
         self.status_var.set('Preparando escucha. '+self.command_hint())
+        self._schedule(reset=True)
 
     def command_hint(self):
         if getattr(self.counter,'mode','words')=='consecutive':

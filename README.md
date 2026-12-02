@@ -5,9 +5,9 @@ teclado o mouse. Abre compacto y con el micrófono pausado.
 
 ## Abrir la aplicación
 
-[Descargar FortniteChestTracker v0.2.0 para Windows x64](https://github.com/ShamitoFlip/FortniteChestTracker/releases/download/v0.2.0/FortniteChestTracker-0.2.0-windows-x64.exe).
+[Descargar FortniteChestTracker v0.2.1 para Windows x64](https://github.com/ShamitoFlip/FortniteChestTracker/releases/download/v0.2.1/FortniteChestTracker-0.2.1-windows-x64.exe).
 
-1. Abre `FortniteChestTracker-0.2.0-windows-x64.exe`.
+1. Abre `FortniteChestTracker-0.2.1-windows-x64.exe`.
 2. Pulsa **⋯ → Escuchar** y di una orden completa, dejando una pausa al terminar.
 3. Consulta **⋯ → Ayuda y licencias** para ver la guía incluida.
 

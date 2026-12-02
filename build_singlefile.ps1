@@ -2,7 +2,7 @@
 param(
     [string]$Python = '',
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$')]
-    [string]$Version = '0.2.0',
+    [string]$Version = '0.2.1',
     [switch]$InstallDependencies
 )
 $ErrorActionPreference = 'Stop'

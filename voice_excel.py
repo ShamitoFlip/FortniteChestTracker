@@ -325,15 +325,26 @@ class ExcelMatchLog:
         self.path = Path(path).expanduser().resolve()
         if self.path.suffix.lower() != '.xlsx':
             raise ValueError('El registro de partidas requiere un archivo .xlsx.')
+        self._snapshot_cache = None
 
     def snapshot(self):
         if not self.path.exists():
+            self._snapshot_cache = None
             today = _today_group()
             return RegisterSnapshot((), (today,), today, 0, '')
         original = self.path.read_bytes()
+        revision = _revision(original)
+        today = _today_group()
+        cached = self._snapshot_cache
+        # Leer y verificar el contenido incluso si tamaño y fecha no cambiaron.
+        if cached is not None and cached[:2] == (revision, today):
+            return cached[2]
+        self._snapshot_cache = None
         workbook = _open_book(original, read_only=True)
         try:
-            return _snapshot(_read_state(workbook), _revision(original))
+            snapshot = _snapshot(_read_state(workbook), revision)
+            self._snapshot_cache = (revision, today, snapshot)
+            return snapshot
         finally:
             workbook.close()
 

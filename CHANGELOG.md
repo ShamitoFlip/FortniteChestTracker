@@ -1,5 +1,24 @@
 # Historial de cambios
 
+## v0.2.1 — 2026-12-02
+
+- Menos trabajo en reposo: el sondeo de voz se reduce en pausa y se detiene en
+  modo manual; los atajos sin asignar o deshabilitados no programan consultas.
+- El atajo conserva la comprobación de la tecla principal cada 20 ms y consulta
+  modificadores sólo ante una pulsación nueva.
+- Caché de lecturas Excel verificada por SHA256 y día; contador y editor comparten
+  el lector. Las escrituras, revisiones y respaldos mantienen sus comprobaciones.
+- Actualizar un registro sin cambios conserva sus filas, selección y posición;
+  los números sin cambios no provocan nuevos ajustes del texto del overlay.
+- Inicio con un total explícito más rápido, conservando Deshacer por unidad.
+- Sin nuevas dependencias ni cambios en las reglas o confianza del reconocimiento.
+- Proyecto reducido al contador de voz, herramientas de distribución y documentación.
+  Los archivos locales de entrenamiento, modelos y estadísticas se conservan.
+
+Las mediciones de tareas aisladas no representan precisión acústica ni una mejora
+medida de los FPS del juego. Las comprobaciones se ejecutan temporalmente fuera
+del proyecto; no se vuelven a añadir los archivos de pruebas eliminados.
+
 ## v0.2.0 — 2026-12-02
 
 - Nueva distribución en un único `.exe` para Windows x64, con Python, modelo
