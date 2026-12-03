@@ -1,17 +1,31 @@
 # Compilar y verificar el ejecutable
 
 La aplicación se distribuye como un único archivo Windows x64 sin consola:
-`FortniteChestTracker-0.2.0-windows-x64.exe`. Incluye Python, bibliotecas, modelo
+`FortniteChestTracker-0.3.0-windows-x64.exe`. Incluye Python, bibliotecas, modelo
 español, icono y arte del cofre, guía y licencias.
 
-## Estado de v0.2.1
+## Estado de v0.3.0
+
+El ejecutable completó la ejecución aislada con salida 0. Se copiaron únicamente
+sus bytes a un temporal, se retiraron variables de Python y se limitó PATH a
+Windows. Se comprobaron recursos, cronómetro, atajos simulados, Deshacer, audio
+sin grabación, ayuda y guardado con duración en un Excel temporal.
+
+Pasaron 346 comprobaciones de compatibilidad y 19 nuevas de temporización e
+integración, ejecutadas temporalmente fuera del proyecto. No se restauraron
+archivos de pruebas en el repositorio.
+
+El formato de partidas con duración requiere v0.3.0 o posterior para editarlo;
+el primer guardado que amplía un libro existente conserva un respaldo anterior.
+
+## Antecedente de v0.2.1
 
 Las optimizaciones del código pasaron 346 comprobaciones de regresión y casos
 adicionales de caché y temporizadores. La compilación local x64 pasó la inspección
 estática, pero Windows bloqueó su arranque: `status: blocked`, error nativo 4551,
 política de control de aplicaciones. No se ha validado su ejecución ni se ha
 publicado como sustituto de v0.2.0. No se modificaron las protecciones de Windows.
-El candidato local, su checksum y su informe quedan en `dist/releases/`.
+Su estado bloqueado no se presenta como validación de una Release.
 
 ## Compilar
 

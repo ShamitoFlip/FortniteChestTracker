@@ -15,6 +15,11 @@
   ampliación del libro conserva una copia de respaldo.
 - Sin nuevas dependencias ni cambios en la confianza del reconocimiento de voz.
 
+Pasaron 346 comprobaciones de compatibilidad y 19 nuevas de integración; también
+se comprobaron migración, respaldos, errores atómicos y exportaciones temporales.
+El EXE completó el diagnóstico aislado con sólo su copia, salida 0 y sin grabar
+audio. No se ha evaluado en otro PC ni se afirma precisión acústica adicional.
+
 ## v0.2.1 — 2026-12-02 — Código optimizado; ejecutable sin validar
 
 - Menos trabajo en reposo: el sondeo de voz se reduce en pausa y se detiene en
