@@ -78,18 +78,18 @@ si la última orden fue «bóveda», se quitan los cinco; si fue una tanda de tr
 se quitan los tres. El total nunca queda negativo.
 
 **Reiniciar** o «reiniciar contador» vuelve a cero sin guardar una partida y borra
-el historial de deshacer. La frase «reiniciar» sola no activa el comando de voz.
+el historial de deshacer y el cronómetro. La frase «reiniciar» sola no activa el comando de voz.
 Antes de cerrar la aplicación, guarda la partida si quieres conservar ese total.
 
 ## Guardar y consultar las partidas
 
-Di **«guardar»** o pulsa **Guardar**. El registro recibe una fila con identificador
-de partida, cofres, fecha, hora y período. Sólo después de escribir correctamente
+Di **«guardar»**, pulsa **Guardar** o usa el atajo de guardado. El registro recibe una fila con identificador
+de partida, cofres, fecha, hora, período y duración cuando se midió. Sólo después de escribir correctamente
 el archivo, el contador vuelve a cero y comienza una nueva partida.
 
 Si el guardado falla, se conserva el total. Cierra el libro si otra aplicación lo
 tiene bloqueado y vuelve a intentarlo. No pulses Reiniciar para resolver un fallo
-de guardado.
+de guardado. El cronómetro sigue corriendo durante el fallo para poder reintentar.
 
 Di **«ver Excel»** o pulsa **Ver Excel** para abrir el editor integrado, que funciona
 sin Office. «Ver CSV» abre ese mismo registro `.xlsx`; no crea otro archivo CSV.
@@ -98,6 +98,24 @@ Puedes mover o maximizar el editor y cerrarlo sin cerrar el contador.
 La etiqueta **P** muestra la cantidad de partidas que permanecen registradas.
 Sus identificadores pueden tener huecos tras eliminar filas: no se renumeran ni
 se reutilizan. La fecha y la hora son las del guardado, no la duración de la partida.
+
+## Cronómetro por partida
+
+El reloj pequeño del overlay empieza con la primera suma aceptada, normalmente
+al pasar de 0 a 1. También empieza si el primer comando es «bóveda», «más cinco»
+o una tanda de números. No mide el tiempo previo al primer cofre.
+
+Al guardar se registra el tiempo hasta la solicitud de guardado, excluyendo la
+escritura del Excel. El contador y el cronómetro vuelven a cero sólo si el archivo
+se guarda correctamente. Deshacer, pausar el micrófono y abrir el editor conservan
+el tiempo en curso. **Reiniciar** descarta tanto el total como el cronómetro.
+
+En el editor, **Duración** se muestra como horas:minutos:segundos. El Excel y sus
+exportaciones guardan el valor numérico en **Duración (s)**. Las partidas antiguas
+aparecen con **—**; no se inventa su tiempo. La primera ampliación de un libro
+existente conserva un respaldo previo. Guardar sin haber contado ningún cofre
+registra una partida sin duración. Un total inicial explícito empieza a medirse
+al abrir la app; no recupera tiempo de una ejecución anterior.
 
 ## Editar días y períodos
 
@@ -130,27 +148,30 @@ Usa **Exportar período…** o **Exportar todo…** para crear una copia `.xlsx`
 elijas. La copia contiene un resumen y una hoja por período; el registro principal
 sigue recibiendo las nuevas partidas.
 
-## Elegir un atajo de teclado o mouse
+## Elegir atajos de teclado o mouse
 
-El atajo es opcional. **No hay una tecla ni un botón del mouse activados de forma
-predeterminada.** Para usar, por ejemplo, el lateral X2:
+Los atajos son opcionales para **Sumar**, **Deshacer** y **Guardar partida**.
+No se asignan teclas nuevas automáticamente; se conserva tu atajo de suma actual.
+Para usar, por ejemplo, el lateral X2:
 
-1. Abre **⋯ → Atajo…**.
+1. Abre **⋯ → Atajos…** y pulsa **Configurar** junto a la acción elegida.
 2. Pulsa **Capturar tecla o botón del mouse**, suelta ese clic y pulsa **X2**.
 3. Comprueba que el nombre mostrado corresponde al botón que querías.
-4. Elige cuántos cofres sumar por pulsación, deja marcado **Atajo activado** y pulsa **Guardar**.
+4. Para Sumar, elige cuántos cofres añadir. Deja marcado **Atajo activado** y pulsa **Guardar**.
 5. Vuelve al juego y prueba una pulsación.
 
 Puedes escoger una tecla, una combinación con Ctrl/Alt/Shift o un botón izquierdo,
 derecho, central, X1 o X2. La rueda y los botones DPI especiales dependen de cómo
 los exponga Windows; no siempre se pueden capturar.
 
-El atajo suma una vez por pulsación: mantenerlo presionado no repite la suma.
-Funciona aunque el micrófono esté pausado. Mientras usas los controles o editas
-datos en esta aplicación, el conteo por atajo queda suspendido.
+Cada atajo ejecuta su acción una vez por pulsación; mantenerlo presionado no
+repite sumas, deshacer ni guardados. Funcionan aunque el micrófono esté pausado.
+Mientras usas los controles o editas datos en esta aplicación quedan suspendidos.
+No puedes asignar la misma combinación habilitada a dos acciones. Si pulsas dos
+acciones distintas simultáneamente, se ignoran para evitar un guardado accidental.
 
 El atajo **no bloquea los controles del juego**. Elige una entrada que no uses para
-otra acción. Para quitarlo, entra en **Atajo… → Desactivar**. Cancelar el diálogo
+otra acción. Para quitar uno, entra en **Atajos… → Configurar → Desactivar**. Cancelar el diálogo
 conserva tu configuración anterior. Durante una captura, Esc cancela la captura.
 
 ## Ubicación de tus datos

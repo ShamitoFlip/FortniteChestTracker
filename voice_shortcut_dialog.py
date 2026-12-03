@@ -1,11 +1,11 @@
-"""Configuración voluntaria de un único atajo del contador; sin hooks propios."""
+"""Configuración voluntaria de los atajos del contador; sin hooks propios."""
 from dataclasses import replace
 from time import monotonic
 import tkinter as tk
 from tkinter import ttk
 
 from voice_report_view import _dark_report_style, _dark_title_bar
-from voice_shortcuts import binding_label
+from voice_shortcuts import ACTIONS, ACTION_LABELS, binding_label
 
 
 class ShortcutDialog:
@@ -17,6 +17,7 @@ class ShortcutDialog:
     def __init__(self, parent, controller):
         self.parent = parent
         self.controller = controller
+        self.action = getattr(controller, 'action', 'add')
         self.proposed = controller.binding
         self.result = None
         self.window = None
@@ -36,7 +37,8 @@ class ShortcutDialog:
 
     def _create(self):
         self.window = window = tk.Toplevel(self.parent)
-        window.title('Atajo para sumar cofres')
+        action_label = ACTION_LABELS.get(self.action, ACTION_LABELS['add'])
+        window.title('Atajos — ' + action_label)
         window.configure(background='#101923')
         window.resizable(False, False)
         window.transient(self.parent)
@@ -55,7 +57,7 @@ class ShortcutDialog:
         self.style.configure('Shortcut.Error.TLabel', background='#101923', foreground='#ffb4ad',
                              font=('Segoe UI', 9))
         self.binding_var = tk.StringVar(window, self._label())
-        self.amount_var = tk.StringVar(window, str(self.proposed.amount if self.proposed else 1))
+        self.amount_var = tk.StringVar(window, str(self.proposed.amount if self.proposed and self.action == 'add' else 1))
         self.enabled_var = tk.BooleanVar(window, self.proposed.enabled if self.proposed else True)
         self.status_var = tk.StringVar(window)
         self.error_var = tk.StringVar(window)
@@ -63,9 +65,9 @@ class ShortcutDialog:
         panel = ttk.Frame(window, padding=20, style='Report.TFrame')
         panel.pack(fill='both', expand=True)
         panel.columnconfigure(0, weight=1)
-        ttk.Label(panel, text='Atajo para sumar', style='Report.Title.TLabel').grid(
+        ttk.Label(panel, text='Atajo: ' + action_label, style='Report.Title.TLabel').grid(
             row=0, column=0, sticky='w')
-        ttk.Label(panel, text='El atajo suma cofres sin bloquear los controles del juego. '
+        ttk.Label(panel, text='El atajo funciona sin bloquear los controles del juego. '
                   'Elige uno que no uses para otra acción.', style='Report.TLabel', wraplength=440).grid(
             row=1, column=0, sticky='ew', pady=(8, 14))
         ttk.Label(panel, textvariable=self.binding_var, style='Shortcut.Binding.TLabel',
@@ -79,7 +81,8 @@ class ShortcutDialog:
         ttk.Label(panel, textvariable=self.status_var, style='Report.TLabel', wraplength=440).grid(
             row=5, column=0, sticky='ew', pady=(6, 10))
         amount_row = ttk.Frame(panel, style='Report.TFrame')
-        amount_row.grid(row=6, column=0, sticky='ew')
+        if self.action == 'add':
+            amount_row.grid(row=6, column=0, sticky='ew')
         ttk.Label(amount_row, text='Cofres por pulsación', style='Report.TLabel').pack(side='left')
         self.amount_field = ttk.Spinbox(amount_row, from_=1, to=10000, increment=1, width=8,
                                         textvariable=self.amount_var, style='Shortcut.TSpinbox')
@@ -117,6 +120,13 @@ class ShortcutDialog:
         return binding_label(self.proposed) if self.proposed is not None else 'Sin asignar'
 
     def _update_summary(self, *_):
+        if self.action != 'add':
+            text = ('Cada pulsación deshace la última acción.' if self.action == 'undo'
+                    else 'Cada pulsación guarda la partida y reinicia su contador.')
+            if not self.enabled_var.get():
+                text += ' El atajo quedará desactivado.'
+            self.summary_var.set(text)
+            return
         try:
             amount = self._amount()
         except ValueError:
@@ -127,6 +137,8 @@ class ShortcutDialog:
         self.summary_var.set(f'Cada pulsación suma {amount} {noun}.{suffix}')
 
     def _amount(self):
+        if self.action != 'add':
+            return 1
         text = self.amount_var.get().strip()
         if not text or not text.isascii() or not text.isdecimal() or not 1 <= int(text) <= 10000:
             raise ValueError('La cantidad debe ser un entero de 1 a 10.000.')
@@ -298,6 +310,139 @@ class ShortcutDialog:
         return self.result
 
 
+class ShortcutsDialog:
+    """Resumen de tres acciones; cada editor guarda solamente su propio atajo."""
+
+    def __init__(self, parent, controller):
+        self.controller = controller
+        self.window = None
+        self.result = None
+        self._closed = False
+        self._editor = None
+        self._previous_grab = None
+        self._guard = controller.for_action('add')
+        self._guard.suspend(True)
+        self._rows = {}
+        try:
+            self.window = window = tk.Toplevel(parent)
+            window.title('Atajos')
+            window.configure(background='#101923')
+            window.resizable(False, False)
+            window.transient(parent)
+            _dark_report_style(window)
+            panel = ttk.Frame(window, padding=20, style='Report.TFrame')
+            panel.pack(fill='both', expand=True)
+            panel.columnconfigure(0, weight=1)
+            ttk.Label(panel, text='Atajos del contador', style='Report.Title.TLabel').grid(
+                row=0, column=0, sticky='w')
+            ttk.Label(panel, text='Configura cada acción por separado. Puedes usar teclado o mouse '
+                      'con Ctrl, Alt y Shift. Elige combinaciones distintas.', style='Report.TLabel',
+                      wraplength=470).grid(row=1, column=0, sticky='ew', pady=(8, 12))
+            for index, action in enumerate(ACTIONS, start=2):
+                row = ttk.Frame(panel, padding=(0, 8), style='Report.TFrame')
+                row.grid(row=index, column=0, sticky='ew')
+                row.columnconfigure(0, weight=1)
+                ttk.Label(row, text=ACTION_LABELS[action], style='Report.TLabel',
+                          font=('Segoe UI', 10, 'bold')).grid(row=0, column=0, sticky='w')
+                value = tk.StringVar(window)
+                self._rows[action] = value
+                ttk.Label(row, textvariable=value, style='Report.TLabel', wraplength=335).grid(
+                    row=1, column=0, sticky='w', pady=(3, 0))
+                ttk.Button(row, text='Configurar…', command=lambda chosen=action: self.edit_action(chosen),
+                           style='Report.TButton').grid(row=0, column=1, rowspan=2, padx=(14, 0))
+            ttk.Label(panel, text='Guardar en cada editor aplica solo ese atajo. Si pulsas dos atajos '
+                      'al mismo tiempo, no se ejecuta ninguno.', style='Report.TLabel', wraplength=470).grid(
+                row=5, column=0, sticky='ew', pady=(12, 0))
+            self.error_var = tk.StringVar(window, controller.last_error or '')
+            ttk.Label(panel, textvariable=self.error_var, style='Report.TLabel', wraplength=470).grid(
+                row=6, column=0, sticky='ew', pady=(8, 0))
+            self.close_button = ttk.Button(panel, text='Cerrar', command=self.close, style='Report.TButton')
+            self.close_button.grid(row=7, column=0, sticky='e', pady=(14, 0))
+            window.protocol('WM_DELETE_WINDOW', self.close)
+            window.bind('<Escape>', lambda event: self._escape())
+            window.bind('<Destroy>', self._on_destroy, add='+')
+            _dark_title_bar(window)
+            self._refresh_rows()
+        except Exception:
+            self.close()
+            raise
+
+    def _refresh_rows(self):
+        for action, value in self._rows.items():
+            binding = self.controller.bindings[action]
+            text = binding_label(binding)
+            if binding is not None:
+                if action == 'add':
+                    text += f' · +{binding.amount}'
+                text += ' · Activado' if binding.enabled else ' · Desactivado'
+            value.set(text)
+
+    def edit_action(self, action):
+        if self._closed or self._editor is not None:
+            return
+        try:
+            self._editor = ShortcutDialog(self.window, self.controller.for_action(action))
+            result = self._editor.show()
+            if result is not None:
+                self.result = self.controller.bindings
+            self.error_var.set('')
+        except Exception as exc:
+            if not self._closed:
+                self.error_var.set(str(exc))
+        finally:
+            self._editor = None
+            if not self._closed:
+                self._refresh_rows()
+
+    def _escape(self):
+        self.close()
+        return 'break'
+
+    def _on_destroy(self, event):
+        if event.widget is self.window:
+            self.close(destroy=False)
+
+    def close(self, destroy=True):
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            if self._editor is not None:
+                self._editor.close()
+            self.controller.stop_capture()
+        finally:
+            self._guard.suspend(False)
+            if self.window is not None:
+                try:
+                    if self.window.grab_current() is self.window:
+                        self.window.grab_release()
+                    if destroy:
+                        self.window.destroy()
+                except tk.TclError:
+                    pass
+            if self._previous_grab is not None:
+                try:
+                    self._previous_grab.grab_set()
+                except tk.TclError:
+                    pass
+
+    def show(self):
+        if self._closed:
+            return self.result
+        try:
+            self.window.update_idletasks()
+            self._previous_grab = self.window.grab_current()
+            self.window.grab_set()
+            self.window.lift()
+            self.close_button.focus_set()
+            self.window.wait_window()
+        finally:
+            self.close()
+        return self.result
+
+
 def show_shortcut_dialog(parent, controller):
-    """Abrir el formulario únicamente a petición del usuario."""
+    """Abrir el resumen nuevo; conservar el editor único para clientes anteriores."""
+    if callable(getattr(controller, 'for_action', None)) and hasattr(controller, 'bindings'):
+        return ShortcutsDialog(parent, controller).show()
     return ShortcutDialog(parent, controller).show()

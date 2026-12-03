@@ -48,7 +48,7 @@ def inspect(executable):
     result['private_files'] = private_files
     modules = set(archive.open_embedded_archive(names['PYZ.pyz']).toc)
     expected_modules = {
-        'app_paths', 'bundle_help', 'bundle_smoke', 'overlay_art', 'voice_commands',
+        'app_paths', 'bundle_help', 'bundle_smoke', 'match_timer', 'overlay_art', 'voice_commands',
         'voice_diagnostics', 'voice_excel', 'voice_microphone', 'voice_overlay',
         'voice_report_view', 'voice_shortcut_dialog', 'voice_shortcuts', 'voice_setup',
         'vosk', 'sounddevice', 'openpyxl', 'PIL.ImageTk',

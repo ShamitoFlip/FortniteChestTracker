@@ -15,9 +15,9 @@ def device_value(value):
     except (TypeError,ValueError):return value
 
 
-def save_to_register(match_log, report_opener, count):
+def save_to_register(match_log, report_opener, count, elapsed_seconds=None):
     """Confirmar el registro antes de actualizar la vista; jamás repetir el guardado."""
-    saved=match_log.save(count)
+    saved=match_log.save(count, elapsed_seconds=elapsed_seconds) if elapsed_seconds is not None else match_log.save(count)
     if report_opener._exists():
         try:report_opener._refresh_clicked()
         except Exception:pass  # Un fallo de interfaz no deshace un Excel ya confirmado.
@@ -80,8 +80,8 @@ def main():
         shortcuts=None if args.no_shortcuts else ShortcutController(args.shortcut_settings)
         window=tk.Tk()
         report_opener=ReportOpener(window,match_log.path,log=match_log)
-        def save_and_refresh(count):return save_to_register(match_log,report_opener,count)
-        app=VoiceOverlay(window,counter,listener,args.opacity,compact=not args.expanded,save_handler=save_and_refresh,open_handler=report_opener.open,initial_match_number=initial_match_number,shortcut_controller=shortcuts)
+        def save_and_refresh(count, elapsed_seconds=None):return save_to_register(match_log,report_opener,count,elapsed_seconds)
+        app=VoiceOverlay(window,counter,listener,args.opacity,compact=not args.expanded,save_handler=save_and_refresh,timed_save_handler=save_and_refresh,open_handler=report_opener.open,initial_match_number=initial_match_number,shortcut_controller=shortcuts)
         report_opener.on_changed=app.update_register
         if shortcuts is not None and shortcuts.last_error:
             app.last_error=shortcuts.last_error
@@ -101,6 +101,8 @@ def main():
                    'last_saved':app.last_saved,'last_opened':app.last_opened,
                    'saved_match_number':app.saved_match_number,
                    'active_period':app.active_period,
+                   'elapsed_seconds':round(app.match_timer.elapsed_seconds, 3),
+                   'timer_running':app.match_timer.running,
                    'report_open':report_opener._exists(),
                    'report_theme':'dark',
                    'excel_file':str(match_log.path)}
@@ -108,6 +110,9 @@ def main():
             state['shortcut'] = ({'key':binding_label(binding),'amount':binding.amount,'enabled':binding.enabled,
                                    'available':shortcuts.available} if binding is not None else None)
             state['shortcut_capturing'] = bool(shortcuts is not None and shortcuts.capturing)
+            state['shortcuts'] = ({action: ({'key':binding_label(item),'amount':item.amount,'enabled':item.enabled}
+                                            if item is not None else None)
+                                   for action,item in shortcuts.bindings.items()} if shortcuts is not None else {})
             if args.voice_diagnostics:
                 state['recognition']=app.last_recognition
                 state['recognition_history']=list(app.recognition_history)

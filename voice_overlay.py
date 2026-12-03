@@ -1,11 +1,13 @@
 """Contador flotante voluntario por voz. No captura el juego ni guarda audio."""
 import math
 from collections import deque
+from collections.abc import Mapping
 from voice_diagnostics import command_preview
 import tkinter as tk
 from overlay_art import DEFAULT_CHEST_ASSET,load_chest_frames
 from voice_commands import parse_number_sequence
 from voice_shortcuts import binding_label
+from match_timer import MatchTimer, format_duration
 
 
 class VoiceOverlay:
@@ -16,13 +18,13 @@ class VoiceOverlay:
     """
     POLL_MS = 50
     IDLE_POLL_MS = 250
-    COMPACT_SIZE = (130, 120)
-    PLAIN_COMPACT_SIZE = (130, 70)
-    EXPANDED_SIZE = (330, 304)
+    COMPACT_SIZE = (130, 136)
+    PLAIN_COMPACT_SIZE = (130, 86)
+    EXPANDED_SIZE = (330, 326)
     TRANSPARENT_COLOR = '#010203'
     PANEL_COLOR = '#101923'
 
-    def __init__(self, window, counter, listener=None, opacity=.92, compact=True, chest_asset=DEFAULT_CHEST_ASSET, save_handler=None, open_handler=None, initial_match_number=0, shortcut_controller=None):
+    def __init__(self, window, counter, listener=None, opacity=.92, compact=True, chest_asset=DEFAULT_CHEST_ASSET, save_handler=None, open_handler=None, initial_match_number=0, shortcut_controller=None, match_timer=None, timed_save_handler=None):
         if (not isinstance(opacity, (float, int)) or isinstance(opacity, bool)
                 or not math.isfinite(opacity) or not .35 <= opacity <= 1):
             raise ValueError('La opacidad debe estar entre 0,35 y 1.')
@@ -43,6 +45,11 @@ class VoiceOverlay:
         self.last_recognition = None
         self.recognition_history = deque(maxlen=12)
         self.save_handler = save_handler
+        self.timed_save_handler = timed_save_handler
+        self.match_timer = MatchTimer() if match_timer is None else match_timer
+        self._timer_after = None
+        self._saving = False
+        if counter.value > 0:self.match_timer.start()
         self.last_saved = None
         self.open_handler = open_handler
         self.last_opened = None
@@ -58,6 +65,7 @@ class VoiceOverlay:
         self._animation_after = None
         self._animation_step = 0
         self.count_var = tk.StringVar(window, str(counter.value))
+        self.timer_var = tk.StringVar(window, format_duration(self.match_timer.elapsed_seconds))
         self.match_var = tk.StringVar(window, 'P?' if initial_match_number is None else f'P{initial_match_number}')
         self.status_var = tk.StringVar(window, 'Pausado. Pulsa Escuchar cuando estés listo.')
         self.mode_var = tk.StringVar(window, 'PAUSADO')
@@ -95,6 +103,7 @@ class VoiceOverlay:
             self.status_var.set('Micrófono no disponible. Puedes usar los botones.')
         self._schedule()
         self._schedule_shortcuts()
+        self._refresh_timer()
 
     @property
     def compact(self):
@@ -151,6 +160,12 @@ class VoiceOverlay:
             self.compact_frame.rowconfigure(2, minsize=12, weight=0)
             self.compact_number.grid_configure(rowspan=3)
             self.match_badge.grid(row=2, column=1, sticky='s')
+        self.compact_frame.rowconfigure(3, minsize=14, weight=0)
+        self.timer_badge = tk.Label(self.compact_frame, textvariable=self.timer_var,
+            background=bg, foreground='#9eb6c6', font=('Segoe UI', 8),
+            borderwidth=0, padx=0, pady=0)
+        self.timer_badge.grid(row=3, column=0, columnspan=3, sticky='s')
+        self._bind_drag(self.timer_badge)
         # Los controles completos permanecen creados pero ocultos en modo compacto.
         self.expanded_frame = tk.Frame(self.window, background=self.PANEL_COLOR)
         header = tk.Frame(self.expanded_frame, background='#1a2937', height=37)
@@ -163,7 +178,7 @@ class VoiceOverlay:
                   activebackground='#883f4d', activeforeground='white', width=3).pack(side='right')
         self.shortcut_button = None
         if self.shortcuts is not None:
-            self.shortcut_button = tk.Button(header, text='Atajo…', command=self.configure_shortcut,
+            self.shortcut_button = tk.Button(header, text='Atajos…', command=self.configure_shortcut,
                 background='#1a2937', foreground='#a8c0d1', borderwidth=0,
                 activebackground='#274055', activeforeground='white', font=('Segoe UI', 9))
             self.shortcut_button.pack(side='right', padx=4)
@@ -178,6 +193,8 @@ class VoiceOverlay:
                  foreground='#f6c85f', font=('Segoe UI', 42, 'bold'))
         self.expanded_number.pack()
         self._bind_drag(self.expanded_number)
+        tk.Label(body, textvariable=self.timer_var, background=self.PANEL_COLOR,
+                 foreground='#9eb6c6', font=('Segoe UI', 10)).pack()
         tk.Label(body, textvariable=self.mode_var, background=self.PANEL_COLOR,
                  foreground='#8bbccc', font=('Segoe UI', 9, 'bold')).pack()
         buttons = tk.Frame(body, background=self.PANEL_COLOR)
@@ -190,7 +207,7 @@ class VoiceOverlay:
         self.reset_button.pack(side='left', expand=True, fill='x', padx=(4,0))
         self.save_button = self._button(buttons, 'Guardar', self.save_match)
         self.save_button.pack(side='left', expand=True, fill='x', padx=(4,0))
-        if self.save_handler is None:self.save_button.configure(state='disabled')
+        if self.save_handler is None and self.timed_save_handler is None:self.save_button.configure(state='disabled')
         actions = tk.Frame(body, background=self.PANEL_COLOR)
         actions.pack(fill='x', pady=3)
         self.listen_button = self._button(actions, '', self.toggle_listening)
@@ -278,6 +295,9 @@ class VoiceOverlay:
         controller = self.shortcuts
         if self.closed or controller is None:
             return False
+        enabled = getattr(controller, 'has_enabled_bindings', None)
+        if isinstance(enabled, bool):
+            return controller.available and not controller.capturing and enabled
         binding = controller.binding
         return (controller.available and not controller.capturing
                 and binding is not None and binding.enabled)
@@ -307,10 +327,22 @@ class VoiceOverlay:
                     self.shortcuts.suspend(True)
                     self.shortcuts.suspend(False)
                     self._shortcut_ui_suspended = False
-                amount = self.shortcuts.poll()
-                if type(amount) is int and 1 <= amount <= 10000:
-                    self._show_result(self.counter.add(amount))
-                    self.status_var.set(f'Atajo: +{amount}. Total: {self.counter.value}.')
+                poll_actions = getattr(self.shortcuts, 'poll_actions', None)
+                if callable(poll_actions):
+                    for event in poll_actions():
+                        if event.action == 'add' and type(event.amount) is int and 1 <= event.amount <= 10000:
+                            self._show_result(self.counter.add(event.amount))
+                            self.status_var.set(f'Atajo: +{event.amount}. Total: {self.counter.value}.')
+                        elif event.action == 'undo':
+                            self.undo()
+                        elif event.action == 'save':
+                            self.save_match()
+                else:
+                    # Compatibilidad con controladores de una única acción.
+                    amount = self.shortcuts.poll()
+                    if type(amount) is int and 1 <= amount <= 10000:
+                        self._show_result(self.counter.add(amount))
+                        self.status_var.set(f'Atajo: +{amount}. Total: {self.counter.value}.')
         except Exception as exc:
             self.last_error = str(exc)
             self.status_var.set('No se pudo leer el atajo. Revisa su configuración.')
@@ -321,6 +353,13 @@ class VoiceOverlay:
         try:
             from voice_shortcut_dialog import show_shortcut_dialog
             show_shortcut_dialog(self.window, self.shortcuts)
+            bindings = getattr(self.shortcuts, 'bindings', None)
+            if isinstance(bindings, Mapping):
+                names = {'add': 'Sumar', 'undo': 'Deshacer', 'save': 'Guardar'}
+                labels = [f'{names[action]}: {binding_label(binding)}' for action, binding in bindings.items()
+                          if action in names and binding is not None and binding.enabled]
+                self.status_var.set(' · '.join(labels) if labels else 'Atajos desactivados. Puedes usar voz y botones.')
+                return
             binding = self.shortcuts.binding
             if binding is not None and binding.enabled:
                 self.status_var.set(f'Atajo: {binding_label(binding)} (+{binding.amount}). Vuelve al juego para usarlo.')
@@ -354,12 +393,35 @@ class VoiceOverlay:
         previous_text = self.count_var.get()
         previous = int(previous_text)
         current = self.counter.value
+        if result.accepted:
+            if result.action == 'reset':
+                self.match_timer.reset()
+            elif current > previous:
+                self.match_timer.start()
+            self._refresh_timer()
         current_text = str(current)
         if current_text != previous_text:
             self.count_var.set(current_text)
         self.status_var.set(result.reason)
         if result.accepted and current > previous:self._animate_add(current-previous)
         elif result.accepted and (current < previous or result.action=='reset'):self._stop_add_animation()
+
+    def _refresh_timer(self):
+        """Un refresco por segundo sólo mientras hay una partida en curso."""
+        if self.closed:return
+        text = format_duration(self.match_timer.elapsed_seconds)
+        if self.timer_var.get() != text:self.timer_var.set(text)
+        if not self.match_timer.running:
+            if self._timer_after is not None:
+                try:self.window.after_cancel(self._timer_after)
+                except tk.TclError:pass
+                self._timer_after = None
+        elif self._timer_after is None:
+            self._timer_after = self.window.after(1000, self._timer_tick)
+
+    def _timer_tick(self):
+        self._timer_after = None
+        self._refresh_timer()
 
     def _stop_add_animation(self):
         if self._animation_after is not None:
@@ -408,21 +470,29 @@ class VoiceOverlay:
 
     def save_match(self):
         """Escribir primero el Excel; un fallo conserva total e historial para reintentar."""
-        if self.closed:return False
-        if self.save_handler is None:
+        if self.closed or self._saving:return False
+        if self.save_handler is None and self.timed_save_handler is None:
             self.status_var.set('Guardado no configurado. Se conserva el contador.')
             return False
         count = self.counter.value
+        # Medir al pedir Guardar: no incluir el tiempo de escritura del Excel.
+        elapsed = self.match_timer.elapsed_seconds if self.match_timer.running else None
+        self._saving = True
         try:
-            saved = self.save_handler(count)
+            if self.timed_save_handler is not None:
+                saved = self.timed_save_handler(count, elapsed)
+            else:
+                saved = self.save_handler(count)
         except Exception as exc:
             self.last_error = str(exc)
             self.status_var.set('No se pudo guardar. Conservas el total; cierra el Excel si está abierto y vuelve a decir «guardar».')
             self._stop_add_animation()
             if self.compact_delta is not None:self.compact_delta.configure(text='!')
             return False
+        finally:
+            self._saving = False
         # Solo este punto confirma la partida y habilita empezar otra desde cero.
-        self.last_saved = {'match_number': saved.match_number, 'count': count, 'path': str(saved.path)}
+        self.last_saved = {'match_number': saved.match_number, 'count': count, 'path': str(saved.path), 'elapsed_seconds': elapsed}
         registered = getattr(saved, 'match_count', None)
         if type(registered) is not int or registered < 0:registered = saved.match_number
         self.saved_match_number = registered
@@ -430,7 +500,8 @@ class VoiceOverlay:
         self.active_period = getattr(saved, 'group', None) or self.active_period
         self.last_error = None
         self._show_result(self.counter.reset())
-        self.status_var.set(f'Partida {saved.match_number} guardada: {count} cofres. Contador en cero.')
+        duration_text = f' · {format_duration(elapsed)}' if elapsed is not None else ''
+        self.status_var.set(f'Partida {saved.match_number} guardada: {count} cofres{duration_text}. Contador en cero.')
         if self.compact_delta is not None:self.compact_delta.configure(text='✓')
         return True
 
@@ -574,6 +645,10 @@ class VoiceOverlay:
         if self.closed:
             return
         self.closed = True
+        if self._timer_after is not None:
+            try:self.window.after_cancel(self._timer_after)
+            except tk.TclError:pass
+            self._timer_after = None
         self._stop_add_animation()
         if self._shortcut_after is not None:
             try:self.window.after_cancel(self._shortcut_after)

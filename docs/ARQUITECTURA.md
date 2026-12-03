@@ -15,6 +15,7 @@ Micrófono → voice_microphone → voice_commands → voice_overlay
 | --- | --- |
 | `voice_counter.py` | Inicio, argumentos, conexiones de componentes y cierre. |
 | `voice_commands.py` | Órdenes, cantidades, tandas, total e historial de deshacer. |
+| `match_timer.py` | Tiempo monotónico desde la primera suma y formato HH:MM:SS. |
 | `voice_microphone.py` | Vosk y sounddevice en un hilo, con eventos y generaciones de escucha. |
 | `voice_overlay.py` | Interfaz compacta/expandida, controles, animación, micrófono y etiqueta P. |
 | `overlay_art.py` | Carga del cofre y sus fotogramas con transparencia. |
@@ -38,6 +39,13 @@ resultados finales aceptados modifican el total; los parciales muestran activida
 Cada suma queda como una operación para Deshacer. Reiniciar vacía ese historial.
 El audio se procesa localmente en memoria.
 
+El cronómetro pertenece al overlay y comienza con la primera suma aceptada.
+No depende del micrófono ni del reloj civil. Guardar captura los segundos antes
+de escribir; sólo una escritura correcta reinicia tiempo y contador. El adaptador
+de guardado antiguo de un argumento se conserva; la aplicación usa el callback
+temporizado. Excel añade una columna opcional numérica y mantiene en blanco los
+tiempos históricos desconocidos; su primera migración respalda el libro previo.
+
 El sondeo de voz usa 50 ms durante la escucha y 250 ms en pausa; en modo manual
 no programa ese temporizador. El atajo usa 20 ms sólo si está asignado, habilitado
 y disponible. Consulta los modificadores al detectar una pulsación nueva, sin
@@ -45,6 +53,9 @@ cambiar la frecuencia de lectura de la tecla principal.
 
 El atajo consulta el estado de Windows y cuenta una transición por pulsación. La
 captura amplia sólo ocurre al solicitarla; el conteo se suspende al usar controles.
+Las acciones sumar, deshacer y guardar comparten una lectura de teclas primarias
+y modificadores, evitando callbacks por acción. Los ajustes v1 se leen como suma;
+el guardado de configuración escribe v2 con las tres acciones y detecta conflictos.
 El editor actualiza P y el destino de guardado sin cambiar los cofres en curso.
 Las mutaciones del libro comprueban revisiones, conservan respaldos y reemplazan
 el archivo después de escribirlo; sus identificadores no se reutilizan al borrar.

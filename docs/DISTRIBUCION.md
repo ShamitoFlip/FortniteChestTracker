@@ -20,7 +20,7 @@ Usa Windows x64 y Python 3.12 con Tcl/Tk. Crea un entorno dedicado:
 ```powershell
 py -3.12 -m venv .venv-build
 .\.venv-build\Scripts\python.exe voice_setup.py
-.\build_singlefile.ps1 -InstallDependencies -Version 0.2.1
+.\build_singlefile.ps1 -InstallDependencies -Version 0.3.0
 ```
 
 El script utiliza `.venv-build\Scripts\python.exe` y las versiones fijadas en
@@ -39,9 +39,9 @@ Las salidas de trabajo están bajo `build/singlefile/` y `dist/singlefile/`. Los
 archivos de distribución son:
 
 ```text
-dist/releases/FortniteChestTracker-0.2.1-windows-x64.exe
-dist/releases/FortniteChestTracker-0.2.1-windows-x64.exe.sha256
-dist/releases/FortniteChestTracker-0.2.1-windows-x64.exe.validation.json
+dist/releases/FortniteChestTracker-0.3.0-windows-x64.exe
+dist/releases/FortniteChestTracker-0.3.0-windows-x64.exe.sha256
+dist/releases/FortniteChestTracker-0.3.0-windows-x64.exe.validation.json
 ```
 
 Para usar la aplicación sólo hace falta el `.exe`. El checksum y el informe sirven
@@ -65,7 +65,7 @@ Las versiones publicadas y sus archivos de verificación están en
 [Releases](https://github.com/ShamitoFlip/FortniteChestTracker/releases).
 
 ```powershell
-Get-FileHash .\FortniteChestTracker-0.2.1-windows-x64.exe -Algorithm SHA256
+Get-FileHash .\FortniteChestTracker-0.3.0-windows-x64.exe -Algorithm SHA256
 ```
 
 Compara el resultado con el `.exe.sha256` de la misma versión y consulta su
@@ -78,6 +78,10 @@ variables de configuración de Python. Verifica la carga de componentes y el Exc
 temporal, sin grabar audio; exige salida 0 para aprobar. El equipo de comprobación
 tiene Python instalado; no equivale a una comprobación en otro PC o una VM
 sin Python. Tampoco mide precisión acústica.
+
+Desde v0.3.0 el diagnóstico también comprueba cronómetro, guardado de duración
+en un libro temporal y los atajos de deshacer/guardar con un lector de teclas
+inyectado: no consulta entradas del juego ni modifica el registro personal.
 
 El archivo ocupa aproximadamente 74 MiB y no está firmado. No se modifican las
 protecciones de Windows para ejecutarlo. Consulta [las licencias](LICENCIAS.md)

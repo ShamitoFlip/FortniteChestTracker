@@ -1,5 +1,20 @@
 # Historial de cambios
 
+## v0.3.0 — 2026-12-03
+
+- Tres atajos configurables de teclado o mouse: sumar, deshacer y guardar partida.
+  Se conserva el atajo existente al leer ajustes anteriores. La nueva configuración
+  evita combinaciones duplicadas y no repite acciones al mantener una tecla.
+- Cronómetro visible desde la primera suma, también para tandas o «bóveda».
+  Usa un reloj monotónico, continúa al deshacer o pausar el micrófono, y se reinicia
+  tras guardar correctamente o reiniciar el contador.
+- El guardado por voz, botón o atajo registra la duración al solicitarlo. Un error
+  conserva el tiempo y el total; no incluye el tiempo de escritura en la duración.
+- Columna de duración en el editor y en las exportaciones Excel. Las partidas
+  anteriores conservan sus datos y muestran tiempo desconocido. La primera
+  ampliación del libro conserva una copia de respaldo.
+- Sin nuevas dependencias ni cambios en la confianza del reconocimiento de voz.
+
 ## v0.2.1 — 2026-12-02 — Código optimizado; ejecutable sin validar
 
 - Menos trabajo en reposo: el sondeo de voz se reduce en pausa y se detiene en

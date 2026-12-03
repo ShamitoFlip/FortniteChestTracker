@@ -9,6 +9,7 @@ from zipfile import BadZipFile
 from xml.etree.ElementTree import ParseError
 
 from voice_excel import HEADERS, ExcelMatchLog
+from match_timer import format_duration
 
 
 def _associated_executable(extension='.xlsx'):
@@ -208,7 +209,7 @@ class _ReportDialog:
 
 class ReportOpener:
     """Editor no modal: el filtro visual es independiente del grupo de guardado."""
-    COLUMNS = HEADERS + ('Período',)
+    COLUMNS = HEADERS + ('Período', 'Duración')
 
     def __init__(self, parent, path, on_changed=None, *, log=None):
         self.parent = parent
@@ -312,7 +313,7 @@ class ReportOpener:
         panel.columnconfigure(0, weight=1)
         panel.rowconfigure(0, weight=1)
         self.tree = ttk.Treeview(panel, columns=self.COLUMNS, show='headings', selectmode='browse', style='Report.Treeview')
-        for title, width in zip(self.COLUMNS, (120, 75, 115, 100, 200)):
+        for title, width in zip(self.COLUMNS, (110, 65, 105, 85, 175, 100)):
             self.tree.heading(title, text=title)
             self.tree.column(title, width=width, anchor='center', minwidth=65)
         self.tree.grid(row=0, column=0, sticky='nsew')
@@ -343,7 +344,7 @@ class ReportOpener:
     def _populate(self, snapshot):
         # Una lectura validada idéntica conserva filas, selección y posición.
         if snapshot is self._rendered_snapshot:
-            self.status.set(f'{self.path.name} · Fecha y hora de guardado; no representan duración de partida.')
+            self.status.set(f'{self.path.name} · Fecha y hora de guardado. Duración: — si no se registró el tiempo.')
             return
         self.snapshot = snapshot
         if self.selected_group not in snapshot.groups:
@@ -362,7 +363,7 @@ class ReportOpener:
         self.groups_tree.selection_set(selected)
         self.active_var.set(f'Para próximos guardados: {snapshot.active_group or "día actual (automático)"}. Elegir un filtro no cambia este destino.')
         self._populate_matches()
-        self.status.set(f'{self.path.name} · Fecha y hora de guardado; no representan duración de partida.')
+        self.status.set(f'{self.path.name} · Fecha y hora de guardado. Duración: — si no se registró el tiempo.')
         self._rendered_snapshot = snapshot
 
     def _populate_matches(self):
@@ -373,7 +374,8 @@ class ReportOpener:
         self.tree.delete(*self.tree.get_children())
         for entry in rows:
             self.tree.insert('', 'end', iid=str(entry.number), values=(f'Partida {entry.number}', str(entry.count),
-                _day_text(entry.day), _clock_text(entry.clock), entry.group))
+                _day_text(entry.day), _clock_text(entry.clock), entry.group,
+                '—' if entry.elapsed_seconds is None else format_duration(entry.elapsed_seconds)))
         if selection and self.tree.exists(selection[0]):
             self.tree.selection_set(selection[0])
         self.totals_var.set(f'{self.selected_group or "Todas"}: {len(rows)} partidas · {sum(entry.count for entry in rows)} cofres')

@@ -2,7 +2,7 @@
 param(
     [string]$Python = '',
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$')]
-    [string]$Version = '0.2.1',
+    [string]$Version = '0.3.0',
     [switch]$InstallDependencies
 )
 $ErrorActionPreference = 'Stop'
@@ -103,6 +103,7 @@ function Test-SinglefileCopy([string]$Executable, [string]$ReportPath, [string]$
                 # No publicar rutas, mensajes de bibliotecas ni valores del entorno.
                 $publicSmoke = [ordered]@{}
                 foreach ($key in @('success', 'frozen', 'model_loaded', 'vault_in_grammar', 'art_frames',
+                                  'timer_loaded', 'timed_save_roundtrip', 'shortcuts_loaded',
                                     'ui_loaded', 'overlay_loaded', 'overlay_undo', 'report_loaded',
                                     'bundled_documentation', 'audio_backend_loaded', 'workbook_roundtrip', 'audio_recorded')) {
                     if ($key -in $smoke.PSObject.Properties.Name) {

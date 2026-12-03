@@ -38,9 +38,14 @@ El editor permite corregir partidas, exportar Excel y eliminar un día o períod
 con su papelera y confirmación. Conserva respaldos y mantiene intacta la cuenta
 en curso. **P** muestra cuántas partidas permanecen guardadas.
 
-En **⋯ → Atajo…** puedes elegir una tecla, una combinación con Ctrl/Alt/Shift o
+En **⋯ → Atajos…** puedes elegir una tecla, una combinación con Ctrl/Alt/Shift o
 un botón del mouse, incluido X2. No hay un atajo predeterminado activado. La entrada
 sigue llegando al juego: elige una que no uses para otra acción.
+
+El código actual añade atajos independientes para **Deshacer** y **Guardar partida**.
+El cronómetro empieza con la primera suma aceptada y guarda su duración en Excel
+al pedir Guardar. Un fallo de guardado conserva el total y el reloj en curso.
+Las partidas anteriores conservan sus cantidades y no reciben tiempos inventados.
 
 ## Tus datos
 

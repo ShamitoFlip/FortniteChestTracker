@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 import hashlib
 import io
+import math
 import os
 from pathlib import Path
 import re
@@ -19,6 +20,7 @@ from app_paths import user_data_root
 DEFAULT_EXCEL_PATH = user_data_root() / 'reportes' / 'cofres_por_partida.xlsx'
 HEADERS = ('Partida', 'Cofres', 'Fecha', 'Hora')
 PERIOD_HEADER = 'Período'
+DURATION_HEADER = 'Duración (s)'
 _TRACKER_MAGIC = 'FortniteChestTracker:registro:1'
 
 
@@ -29,6 +31,7 @@ class SavedMatch:
     path: Path
     match_count: int | None = None
     group: str = ''
+    elapsed_seconds: float | None = None
 
 
 @dataclass(frozen=True)
@@ -38,6 +41,7 @@ class MatchEntry:
     day: object
     clock: object
     group: str
+    elapsed_seconds: float | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +62,8 @@ class _RegisterState:
     highwater: int = 0
     active: object = None
     has_period: bool = False
+    has_duration: bool = False
+    duration_migrated: bool = False
 
 
 @contextmanager
@@ -101,6 +107,16 @@ def _excel():
 
 def _valid_count(count):
     return isinstance(count, int) and not isinstance(count, bool) and count >= 0
+
+
+def _valid_elapsed_seconds(value):
+    if value is None:
+        return True
+    try:
+        return (isinstance(value, (int, float)) and not isinstance(value, bool)
+                and value >= 0 and math.isfinite(value))
+    except OverflowError:
+        return False
 
 
 def _valid_temporal(value, kind):
@@ -199,11 +215,15 @@ def _read_state(workbook):
     if tuple(sheet.cell(1, column).value for column in range(1, 5)) != HEADERS:
         raise ValueError('Las columnas del libro deben ser Partida, Cofres, Fecha y Hora.')
     fifth = sheet.cell(1, 5).value if sheet.max_column >= 5 else None
+    sixth = sheet.cell(1, 6).value if sheet.max_column >= 6 else None
     if fifth not in (None, PERIOD_HEADER):
         raise ValueError('La hoja Partidas contiene columnas ajenas al registro esperado.')
-    if any(sheet.cell(1, column).value is not None for column in range(6, sheet.max_column + 1)):
+    if sixth not in (None, DURATION_HEADER) or sixth == DURATION_HEADER and fifth != PERIOD_HEADER:
         raise ValueError('La hoja Partidas contiene columnas ajenas al registro esperado.')
-    state = _RegisterState(sheet, has_period=fifth == PERIOD_HEADER)
+    if any(sheet.cell(1, column).value is not None for column in range(7, sheet.max_column + 1)):
+        raise ValueError('La hoja Partidas contiene columnas ajenas al registro esperado.')
+    state = _RegisterState(sheet, has_period=fifth == PERIOD_HEADER,
+                           has_duration=sixth == DURATION_HEADER)
     if '_Tracker' in workbook.sheetnames:
         metadata = workbook['_Tracker']
         if metadata['A1'].value != _TRACKER_MAGIC or metadata['A2'].value != 'HighWater' or metadata['A3'].value != 'ActiveGroup':
@@ -224,18 +244,20 @@ def _read_state(workbook):
     for row_number, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), 2):
         if all(value is None for value in row):
             continue
-        values = list(row) + [None] * max(0, 5 - len(row))
-        label, count, day, clock, group = values[:5]
+        values = list(row) + [None] * max(0, 6 - len(row))
+        label, count, day, clock, group, elapsed = values[:6]
         match = re.fullmatch(r'Partida ([1-9][0-9]*)', label) if isinstance(label, str) else None
         if (match is None or not _valid_count(count) or not _valid_temporal(day, date)
-                or not _valid_temporal(clock, time) or any(v is not None for v in values[5:])
-                or not state.has_period and group is not None):
+                or not _valid_temporal(clock, time) or any(v is not None for v in values[6:])
+                or not state.has_period and group is not None
+                or not _valid_elapsed_seconds(elapsed)
+                or not state.has_duration and elapsed is not None):
             raise ValueError('La hoja Partidas contiene una fila incompleta o incompatible; no se modifica.')
         number = int(match.group(1))
         if number in state.rows:
             raise ValueError('Hay partidas duplicadas en el libro; no se modifica.')
         group = _remember(state, _day_group(day) if group is None or group == '' else group)
-        state.matches.append(MatchEntry(number, count, day, clock, group))
+        state.matches.append(MatchEntry(number, count, day, clock, group, elapsed))
         state.rows[number] = row_number
         state.highwater = max(state.highwater, number)
     return state
@@ -258,7 +280,7 @@ def _open_book(original, read_only=False):
 
 def _style_sheet(sheet):
     openpyxl = _excel()
-    for column, width in (('A', 20), ('B', 14), ('C', 18), ('D', 16), ('E', 28)):
+    for column, width in (('A', 20), ('B', 14), ('C', 18), ('D', 16), ('E', 28), ('F', 18)):
         sheet.column_dimensions[column].width = width
     for cell in sheet[1]:
         cell.font = openpyxl.styles.Font(bold=True)
@@ -271,6 +293,16 @@ def _period_column(state):
         for entry in state.matches:
             state.sheet.cell(state.rows[entry.number], 5, entry.group)
         state.has_period = True
+
+
+def _duration_column(state):
+    if not state.has_duration:
+        _period_column(state)
+        header = state.sheet.cell(1, 6, DURATION_HEADER)
+        header.font = _excel().styles.Font(bold=True)
+        state.sheet.column_dimensions['F'].width = 18
+        state.has_duration = True
+        state.duration_migrated = True
 
 
 def _write_metadata(workbook, state):
@@ -310,13 +342,15 @@ def _sheet_name(name, used):
 
 
 def _write_entries(sheet, entries):
-    sheet.append(HEADERS)
+    sheet.append(HEADERS + (PERIOD_HEADER, DURATION_HEADER))
     _style_sheet(sheet)
     for entry in entries:
-        sheet.append((f'Partida {entry.number}', entry.count, _as_date(entry.day), _as_time(entry.clock)))
+        sheet.append((f'Partida {entry.number}', entry.count, _as_date(entry.day), _as_time(entry.clock),
+                      entry.group, entry.elapsed_seconds))
         sheet.cell(sheet.max_row, 3).number_format = 'dd/mm/yyyy'
         sheet.cell(sheet.max_row, 4).number_format = 'hh:mm:ss'
-    sheet.auto_filter.ref = f'A1:D{sheet.max_row}'
+        sheet.cell(sheet.max_row, 6).number_format = '0.000'
+    sheet.auto_filter.ref = f'A1:F{sheet.max_row}'
 
 
 class ExcelMatchLog:
@@ -376,8 +410,9 @@ class ExcelMatchLog:
                     return _snapshot(state, revision), payload
                 _write_metadata(workbook, state)
                 last_row = max(state.rows.values(), default=1)
-                state.sheet.auto_filter.ref = f'A1:{"E" if state.has_period else "D"}{last_row}'
-                if backup and original is not None:
+                last_column = 'F' if state.has_duration else 'E' if state.has_period else 'D'
+                state.sheet.auto_filter.ref = f'A1:{last_column}{last_row}'
+                if (backup or state.duration_migrated) and original is not None:
                     self._backup(original)
                 descriptor, name = tempfile.mkstemp(prefix='.' + self.path.stem + '.', suffix='.tmp.xlsx', dir=self.path.parent)
                 os.close(descriptor)
@@ -402,11 +437,16 @@ class ExcelMatchLog:
                     except OSError:
                         pass
 
-    def save(self, count):
+    def save(self, count, *, elapsed_seconds=None):
         if not _valid_count(count):
             raise ValueError('El total de cofres debe ser un entero mayor o igual que cero.')
+        if not _valid_elapsed_seconds(elapsed_seconds):
+            raise ValueError('La duración debe ser un número finito mayor o igual que cero, o None.')
+        elapsed_seconds = None if elapsed_seconds is None else round(float(elapsed_seconds), 3)
 
         def append(state):
+            if elapsed_seconds is not None:
+                _duration_column(state)
             now = datetime.now().astimezone()
             group = _remember(state, state.active if state.active is not None else _day_group(now))
             if state.active is not None:
@@ -420,10 +460,13 @@ class ExcelMatchLog:
             state.sheet.cell(row, 4).number_format = 'hh:mm:ss'
             if state.has_period:
                 state.sheet.cell(row, 5, group)
+            if state.has_duration:
+                state.sheet.cell(row, 6, elapsed_seconds)
+                state.sheet.cell(row, 6).number_format = '0.000'
             state.highwater = number
             state.rows[number] = row
-            state.matches.append(MatchEntry(number, count, values[2], values[3], group))
-            result = SavedMatch(number, count, self.path, len(state.matches), group)
+            state.matches.append(MatchEntry(number, count, values[2], values[3], group, elapsed_seconds))
+            result = SavedMatch(number, count, self.path, len(state.matches), group, elapsed_seconds)
             return True, result
 
         _, result = self._mutate(append)

@@ -16,6 +16,9 @@ def run_self_test(report_path, model_path):
         'ui_loaded': False,
         'overlay_loaded': False,
         'overlay_undo': False,
+        'timer_loaded': False,
+        'timed_save_roundtrip': False,
+        'shortcuts_loaded': False,
         'report_loaded': False,
         'bundled_documentation': False,
         'audio_backend_loaded': False,
@@ -40,6 +43,8 @@ def run_self_test(report_path, model_path):
         from voice_overlay import VoiceOverlay
         from voice_report_view import ReportOpener
         from bundle_help import load_documentation
+        from match_timer import MatchTimer
+        from voice_shortcuts import ShortcutBinding, ShortcutController
 
         stage = 'modelo de voz'
         if not model_ready(model_path):
@@ -68,7 +73,9 @@ def run_self_test(report_path, model_path):
 
         stage = 'contador visual'
         counter = VoiceCounter(mode='consecutive')
-        overlay = VoiceOverlay(window, counter, listener=None, shortcut_controller=None)
+        clock = [100.0]
+        timer = MatchTimer(clock=lambda: clock[0])
+        overlay = VoiceOverlay(window, counter, listener=None, shortcut_controller=None, match_timer=timer)
         report['overlay_loaded'] = not overlay.closed and overlay.has_chest_art
         overlay._show_result(counter.process('bóveda'))
         added = counter.value == 5 and overlay.count_var.get() == '5'
@@ -96,6 +103,38 @@ def run_self_test(report_path, model_path):
             )
             if not report['workbook_roundtrip']:
                 raise ValueError('El registro temporal no coincide.')
+            overlay.reset()
+            overlay.timed_save_handler = lambda count, elapsed: log.save(count, elapsed_seconds=elapsed)
+            overlay.add()
+            clock[0] += 65.5
+            overlay._refresh_timer()
+            report['timer_loaded'] = timer.running and overlay.timer_var.get() == '00:01:05'
+            if not overlay.save_match():
+                raise ValueError('No se guardó la duración temporal.')
+            latest = log.snapshot().matches[-1]
+            report['timed_save_roundtrip'] = (latest.count == 1 and latest.elapsed_seconds == 65.5
+                and counter.value == 0 and not timer.running and overlay.timer_var.get() == '00:00:00')
+
+            # Lector inyectado: no consulta ni genera entradas reales del juego.
+            down = set()
+            controller = ShortcutController(Path(temporary) / 'atajos.json',
+                                            read_state=lambda vk: 0x8000 if vk in down else 0)
+            try:
+                controller.configure_action('undo', ShortcutBinding(vk=0x78))
+                controller.configure_action('save', ShortcutBinding(vk=0x79))
+                down.add(0x78)
+                undo = controller.poll_actions()
+                held = controller.poll_actions()
+                down.clear()
+                controller.poll_actions()
+                down.add(0x79)
+                save = controller.poll_actions()
+                report['shortcuts_loaded'] = (len(undo) == len(save) == 1 and not held
+                    and undo[0].action == 'undo' and save[0].action == 'save')
+            finally:
+                controller.close()
+            if not all(report[key] for key in ('timer_loaded', 'timed_save_roundtrip', 'shortcuts_loaded')):
+                raise ValueError('Falló el cronómetro o los atajos de partida.')
         report['success'] = True
     except Exception as exc:
         # No incluir mensajes de librerías: pueden contener rutas personales absolutas.
